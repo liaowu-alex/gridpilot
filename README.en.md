@@ -2,16 +2,16 @@
 
 # GridPilot
 
-![Python 3.11 or newer](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-3.1-20232A?logo=flask&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-local-035A8B?logo=sqlite&logoColor=white)
-![ComfyUI worker](https://img.shields.io/badge/ComfyUI-worker-4053D7)
+<picture><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11 or newer"></picture>
+<picture><img src="https://img.shields.io/badge/Flask-3.1-20232A?logo=flask&amp;logoColor=white" alt="Flask"></picture>
+<picture><img src="https://img.shields.io/badge/SQLite-local-035A8B?logo=sqlite&amp;logoColor=white" alt="SQLite"></picture>
+<picture><img src="https://img.shields.io/badge/ComfyUI-worker-4053D7" alt="ComfyUI worker"></picture>
 
 **Schedule GPU jobs and review what they produce.** GridPilot gives small teams a shared workspace for ComfyUI image and video workflows. See which worker can take a job, why it is waiting, and whether the result meets your requirements.
 
 A team submits four posters for one campaign. Three have started, one is waiting, and one of the finished files is the wrong size. GridPilot lets you trace the delay to a queue position or worker, then check the delivered file against the standard that applied when the job ran.
 
-![Dashboard with online workers, running jobs, queue depth, and GPU utilization](docs/screenshots/overview.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/overview.png" alt="Dashboard with online workers, running jobs, queue depth, and GPU utilization" width="100%"></picture>
 
 [Operator guide](GUIDE.md) · [ComfyUI worker](WORKER.md) · [Scheduling](docs/SCHEDULER.md) · [Output checks](docs/QUALITY.md) · [Agent regressions](docs/EVALS.md)
 
@@ -38,25 +38,25 @@ Open [the demo workspace](http://127.0.0.1:7311/) and sign in as `Alex`. The fir
 
 Open **任务中心** (Tasks) and search for `T-10482`. Expand the winter travel campaign to see all four posters. The parent tracks overall progress. Each child has a separate ID, worker assignment, retry history, and quality result.
 
-![An expanded poster batch with four jobs at different stages](docs/screenshots/tasks.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/tasks.png" alt="An expanded poster batch with four jobs at different stages" width="100%"></picture>
 
 ### 2. See why a priority job is waiting
 
 When all three tiers have eligible jobs, the default scheduler distributes starts across P1, P2, and P3 at a target ratio of **5 to 3 to 2**. GPU time varies with the workload. A priority pass only affects the queue inside its product. After 15 minutes by default, waiting jobs in that product take precedence over new passes. Administrators can adjust both the weights and the waiting thresholds. [Read the scheduling rules](docs/SCHEDULER.md).
 
-![Dispatch queue with product weights, wait protection, and priority passes](docs/screenshots/queue.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/queue.png" alt="Dispatch queue with product weights, wait protection, and priority passes" width="100%"></picture>
 
 ### 3. Find an available worker
 
 Filter servers by status, region, or GPU model. Check the last heartbeat and available slots, then confirm the worker supports the workflow. A job can also be on hold or pinned to another node.
 
-![Server list showing GPU load, concurrency, and worker heartbeats](docs/screenshots/servers.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/servers.png" alt="Server list showing GPU load, concurrency, and worker heartbeats" width="100%"></picture>
 
 ### 4. Check the output before delivery
 
 Open [the poster example](http://127.0.0.1:7311/admin/evaluations?task=T-10373&attempt=1). The job finished successfully, but the output is 960 pixels wide against a requirement of 1,024. Each attempt keeps its standard version, automated checks, and reviewer notes.
 
-![Evaluation records for poster jobs, including execution failures, pending reviews, and quality outcomes](docs/screenshots/quality-records.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/quality-records.png" alt="Evaluation records for poster jobs, including execution failures, pending reviews, and quality outcomes" width="100%"></picture>
 
 For image-to-video work, you can [review two outputs from one source image](docs/acceptance/F-013.md). Play, pause, and seek together, or step through matching frame rates one frame at a time. Each video keeps its own verdict.
 
@@ -64,7 +64,7 @@ For image-to-video work, you can [review two outputs from one source image](docs
 
 Open **回归测试** (Regression tests) and run the built-in example. Both versions pass **six of seven cases**. The candidate fixes a missing fee but changes a previously confirmed date from May 3 to May 5. The report flags the regression and shows the exact field that changed.
 
-![The same overall pass rate hides a newly failing date-preservation check](docs/screenshots/regression.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/regression.png" alt="The same overall pass rate hides a newly failing date-preservation check" width="100%"></picture>
 
 The example runs locally without calling a model. For your own skills, tools, or multi-agent workflows, [capture execution traces](docs/CAPTURE.md) and [import a comparison bundle](docs/EVALS.md) to inspect routing decisions, calls, and final outputs.
 
@@ -72,7 +72,7 @@ The example runs locally without calling a model. For your own skills, tools, or
 
 Start with six roles and adjust permissions per member. A template designer can inspect server load without being able to change node settings or issue tokens. Administrators can review who changed a permission, why, and what happened.
 
-![Default permissions for administrators, dispatchers, template designers, testers, operators, and viewers](docs/screenshots/roles.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/roles.png" alt="Default permissions for administrators, dispatchers, template designers, testers, operators, and viewers" width="100%"></picture>
 
 ## Connect a ComfyUI worker
 

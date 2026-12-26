@@ -2,16 +2,16 @@
 
 # GridPilot
 
-![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![Flask 3.1](https://img.shields.io/badge/Flask-3.1-20232A?logo=flask&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-local-035A8B?logo=sqlite&logoColor=white)
-![ComfyUI](https://img.shields.io/badge/ComfyUI-worker-4053D7)
+<picture><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.11+"></picture>
+<picture><img src="https://img.shields.io/badge/Flask-3.1-20232A?logo=flask&amp;logoColor=white" alt="Flask 3.1"></picture>
+<picture><img src="https://img.shields.io/badge/SQLite-local-035A8B?logo=sqlite&amp;logoColor=white" alt="SQLite"></picture>
+<picture><img src="https://img.shields.io/badge/ComfyUI-worker-4053D7" alt="ComfyUI"></picture>
 
 **GridPilot 是面向小型 AI 团队的 GPU 任务调度与产出评测平台。** 用它管理多台 ComfyUI 节点，安排不同产品的任务顺序，再按交付标准检查每次生成的结果。
 
 一套海报要出四张，三张已经开跑，最后一张还在排队。哪台机器能接手？加急的任务会排到哪里？海报生成成功了，尺寸却不对，谁来验收？在 GridPilot 里，可以从服务器负载一路查到单个任务的执行记录和复核意见。
 
-![运行总览，展示在线服务器、排队任务、GPU 利用率与任务状态分布](docs/screenshots/overview.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/overview.png" alt="运行总览，展示在线服务器、排队任务、GPU 利用率与任务状态分布" width="100%"></picture>
 
 [使用指南](GUIDE.md) · [接入 ComfyUI](WORKER.md) · [调度规则](docs/SCHEDULER.md) · [产出评测](docs/QUALITY.md) · [Agent 回归测试](docs/EVALS.md)
 
@@ -38,7 +38,7 @@ python3 run.py --mode demo
 
 在「任务中心」搜索 **冬日旅行**，展开「冬日旅行海报套图」。主任务汇总进度，四张图分别有自己的任务编号、状态、执行节点和评测结果。要排查「雪原旅行海报」，直接搜索 `T-10482` 就能找到它和所属的主任务。
 
-![任务中心展开冬日旅行海报套图，显示四个子任务的进度和编号](docs/screenshots/tasks.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/tasks.png" alt="任务中心展开冬日旅行海报套图，显示四个子任务的进度和编号" width="100%"></picture>
 
 ### 2. 看懂加急任务为什么还在排队
 
@@ -46,19 +46,19 @@ python3 run.py --mode demo
 
 优先卡只在所属产品内生效。同一产品内，默认等待满 15 分钟的任务会进入等待保护，排在新到的优先卡任务之前。管理员可以调整权重和等待窗口。[查看调度算法](docs/SCHEDULER.md)
 
-![调度队列，展示产品权重、优先卡、等待提权和等待保护](docs/screenshots/queue.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/queue.png" alt="调度队列，展示产品权重、优先卡、等待提权和等待保护" width="100%"></picture>
 
 ### 3. 看哪台服务器有空位
 
 按状态、区域或 GPU 型号查找节点，检查最近心跳、负载和可用并发。如果任务一直排队，先核对节点是否在线、能否执行该工作流，再检查是否暂停派发或指定了其他节点。
 
-![服务器管理，展示 GPU 型号、利用率、运行任务数和最近心跳](docs/screenshots/servers.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/servers.png" alt="服务器管理，展示 GPU 型号、利用率、运行任务数和最近心跳" width="100%"></picture>
 
 ### 4. 区分「执行成功」和「产出合格」
 
 打开[海报评测样例](http://127.0.0.1:7311/admin/evaluations?task=T-10373&attempt=1)。这次生成已经完成，但要求宽度是 1,024 像素，实际只有 960 像素。评测中心会保留当时的标准版本、自动检查结果和人工意见，重试时另存一轮记录。
 
-![评测中心按海报筛选，区分执行失败、待复核、未达标与合格](docs/screenshots/quality-records.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/quality-records.png" alt="评测中心按海报筛选，区分执行失败、待复核、未达标与合格" width="100%"></picture>
 
 图生视频也可以人工复核。同组任务使用同一张原图时，符合配对条件的两段视频共用时间轴，可以同步播放、暂停和拖动。帧率相同时支持逐帧查看，结论分别保存。[查看配对条件](docs/acceptance/F-013.md)
 
@@ -66,7 +66,7 @@ python3 run.py --mode demo
 
 在「回归测试」运行内置示例。两版都是 **7 项通过 6 项**，但新版补上了费用，又把原来确认过的日期从 5 月 3 日改成了 5 月 5 日。点开「原有退步」就能看到出错字段，继续检查调用路径和各项规则。
 
-![回归测试，两版通过数相同，候选版因改动受保护日期而被阻断](docs/screenshots/regression.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/regression.png" alt="回归测试，两版通过数相同，候选版因改动受保护日期而被阻断" width="100%"></picture>
 
 示例使用本地规则，不调用模型。评测自己的 Skill、工具或多 Agent 流程时，先[采集运行轨迹](docs/CAPTURE.md)，再[导入两版记录](docs/EVALS.md)，对照输入、调用顺序和最终输出。
 
@@ -74,7 +74,7 @@ python3 run.py --mode demo
 
 从管理员、调度员、模板设计师、测试员、运维员、观察员六个岗位开始，再按成员调整。例如，给模板设计师单独开放「服务器查看」，就能看负载，同时保留对节点配置和令牌管理的限制。管理员可以查到谁在何时调整了权限、为什么改和变更结果。
 
-![角色权限，展示六个岗位在任务、模板、评测、回归与服务器上的默认授权](docs/screenshots/roles.png)
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2741a26d11bd337511afb695bc55653cfe983fc3/docs/screenshots/roles.png" alt="角色权限，展示六个岗位在任务、模板、评测、回归与服务器上的默认授权" width="100%"></picture>
 
 ## 接入真实工作流
 
