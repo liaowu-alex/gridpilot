@@ -48,22 +48,26 @@ def _sample(record):
     )
 
 
+def demo_info(side):
+    path = SAMPLE_DIR / SAMPLES[side]
+    try:
+        if not path.is_symlink() and path.is_file():
+            size = path.stat().st_size
+            if 0 < size <= MAX_BYTES:
+                return {
+                    "name": path.name,
+                    "size": size,
+                    "mime": TYPES[path.suffix],
+                    "source": "demo",
+                }
+    except OSError:
+        pass
+    return None
+
+
 def _metadata(con, record, side):
     if _sample(record):
-        path = SAMPLE_DIR / SAMPLES[side]
-        try:
-            if not path.is_symlink() and path.is_file():
-                size = path.stat().st_size
-                if 0 < size <= MAX_BYTES:
-                    return {
-                        "name": path.name,
-                        "size": size,
-                        "mime": TYPES[path.suffix],
-                        "source": "demo",
-                    }
-        except OSError:
-            pass
-        return None
+        return demo_info(side)
     row = con.execute(
         "SELECT name, mime, source, length(data) AS size FROM media "
         "WHERE evaluation=? AND attempt=? AND side=?",
@@ -133,6 +137,25 @@ def _comparison(con, state, row, info):
 
 
 def _serve(con, record, side, info):
+    def read(start, end):
+        if info["source"] == "demo":
+            try:
+                with (SAMPLE_DIR / SAMPLES[side]).open("rb") as stream:
+                    stream.seek(start)
+                    data = stream.read(end - start)
+            except OSError:
+                return None
+        else:
+            data = con.execute(
+                "SELECT substr(data, ?, ?) FROM media WHERE evaluation=? AND attempt=? AND side=?",
+                (start + 1, end - start, record["id"], record["attempt"], side),
+            ).fetchone()[0]
+        return data
+
+    return serve_range(info, read)
+
+
+def serve_range(info, read):
     """Only read the bytes requested, even for a seek into a large SQLite BLOB."""
     size = info["size"]
     start, end = 0, size
@@ -144,20 +167,9 @@ def _serve(con, record, side, info):
             return Response(status=416, headers={"Content-Range": f"bytes */{size}"})
         start, end = interval
         headers["Content-Range"] = f"bytes {start}-{end - 1}/{size}"
-    data = b""
-    if request.method != "HEAD":
-        if info["source"] == "demo":
-            try:
-                with (SAMPLE_DIR / SAMPLES[side]).open("rb") as stream:
-                    stream.seek(start)
-                    data = stream.read(end - start)
-            except OSError:
-                return jsonify(ok=False, error="未找到测试素材"), 404
-        else:
-            data = con.execute(
-                "SELECT substr(data, ?, ?) FROM media WHERE evaluation=? AND attempt=? AND side=?",
-                (start + 1, end - start, record["id"], record["attempt"], side),
-            ).fetchone()[0]
+    data = b"" if request.method == "HEAD" else read(start, end)
+    if data is None:
+        return jsonify(ok=False, error="未找到测试素材"), 404
     res = Response(data, 206 if partial else 200, headers, mimetype=info["mime"])
     res.content_length = end - start
     return res
@@ -260,7 +272,10 @@ def _upload(side, worker=False):
     fields = {"id", "task", "attempt"} if worker else set()
     if set(request.form) != fields or set(request.files) != {"file"}:
         raise ValueError("请按要求提交一份文件和本轮信息")
-    file = request.files["file"]
+    return read_upload(request.files["file"], image_only=side == "input")
+
+
+def read_upload(file, *, image_only=False):
     name = file.filename or ""
     if not 1 <= len(name) <= 255 or re.search(r"[/\\:\x00-\x1f\x7f]", name):
         raise ValueError("请提交不含路径的文件名")
@@ -269,7 +284,7 @@ def _upload(side, worker=False):
         raise ValueError(
             "请核对文件扩展名和内容类型，支持 PNG、JPEG、WebP、MP4 和 WebM"
         )
-    if side == "input" and not mime.startswith("image/"):
+    if image_only and not mime.startswith("image/"):
         raise ValueError("原图仅支持 PNG、JPEG 和 WebP")
     data = file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:

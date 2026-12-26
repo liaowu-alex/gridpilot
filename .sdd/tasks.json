@@ -124,6 +124,13 @@
       "source_requirements": [
         "REQ-015"
       ]
+    },
+    {
+      "id": "F-015",
+      "title": "按资产追踪视频模板调用、执行稳定性和成片",
+      "source_requirements": [
+        "REQ-016"
+      ]
     }
   ],
   "tasks": [
@@ -1072,6 +1079,85 @@
       "test_doc_status": "written",
       "retry_count": 0,
       "notes": "已通过目录权限、旧库升级、模板选用、节点绑定、独立 CPU 进程联调和评测回归。详见 .sdd/test-reports/test-T-014.md。"
+    },
+    {
+      "id": "T-015",
+      "title": "按资产追踪视频模板调用、执行稳定性和成片",
+      "type": "integration",
+      "description": "将视频模板和人像按内容存入资产库，保留任务工具预设与执行端登记。按明确关联的资产 ID、任务和轮次核对调用与成片。",
+      "source_feature": "F-015",
+      "acceptanceCriteria": [
+        "[AC-1601] 资产库分为视频模板和人像资产。按权限上传、预览、编辑说明和停用，保留原文件与历史关联。任务工具沿用已有参数预设，工具管理继续维护执行能力。",
+        "[AC-1602] 一条执行项可显式关联一个视频模板和一个人像，也可分别留空。按资产 ID 归集调用，重试保留关联。关联只用于追踪，不自动改写执行端输入。",
+        "[AC-1603] 每条视频模板可核对近 7 天及全部时间的调用量与执行稳定性。按已启动轮次计次，重试另计，排队与暂缓不计。执行稳定性为成功次数除以成功与失败次数之和，分母为零时显示暂无数据。",
+        "[AC-1604] 授权用户能从模板查看关联任务的轮次、执行结果和评测结论，有产物时可预览该轮成片。未上传产物或未评测时明确显示状态，执行成功和质量合格分别判断。",
+        "[AC-1605] 资产、任务与产出按工作区和权限分别控制。只获资产查看权的成员不能借此查看其他模块的受限记录。未关联的历史任务保持原样。"
+      ],
+      "technicalChecks": [
+        "[API-010-TC1] 上传验证文件类型、内容和大小，单份上限 32 MiB。视频限 MP4 或 WebM，人像限 PNG、JPEG 或 WebP。资产按所在工作区保存，停用后保留文件、记录和关联。",
+        "[API-010-TC2] 服务端校验引用的权限、分类、数量、存在性和可用状态。已停用资产不能用于新任务或重试。重新启用后重试保留关联。资产 ID 用于管理台追踪，不会自动注入工具输入或向执行端传送文件。",
+        "[API-010-TC3] 每个资产按任务 ID 与轮次去重。调用量为成功、失败、执行中和启动后取消的次数之和。执行稳定性为成功次数除以成功与失败次数之和。运行中按开始时间，已结束按结束时间计算近 7 天的窗口。每条资产分别统计，跨资产求和可能重复计算同时关联两类资产的任务。",
+        "[API-010-TC4] `stats.all` 与 `stats.week` 分别汇总全部与近 7 天的 `calls`、`success`、`failed`、`running`、`cancelled`。评测结论不改变执行统计。成片沿用对应评测 ID 和轮次的受保护媒体接口。无评测或文件时展示缺失状态。",
+        "[API-010-TC5] `assets.write` 依赖 `assets.read`。资产读取不授予任务或评测权限。历史记录只接受明确的资产 ID 关联，禁止按文件名、任务名或工具 Key 推断。仅在本地测试工作区将预置短片「晨谷热气球」与明确标记为测试数据的 `T-10446` 关联。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-001",
+        "T-008",
+        "T-009",
+        "T-011",
+        "T-014"
+      ],
+      "priority": 15,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-016 按视频模板追踪调用与成片"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-010 资产登记与轮次统计 · REQ-016"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "资产库与任务工具"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/",
+        "tests/",
+        "docs/",
+        "GUIDE.md",
+        "README.md",
+        "README.en.md"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p test_assets.py",
+          "cwd": ".",
+          "expected": "资产读写、调用归属、授权和文件读取符合验收要求。"
+        },
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        },
+        {
+          "command": "node --test tests/media_sync.cjs",
+          "cwd": ".",
+          "expected": "同步、异常和清理测试通过。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "本地工作区和独立临时库已验证。详见 .sdd/test-reports/test-T-015.md。"
     }
   ],
   "schema_version": 2

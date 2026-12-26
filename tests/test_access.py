@@ -68,7 +68,10 @@ class AccessTest(unittest.TestCase):
                 {
                     "id": member_id,
                     "role": "designer",
-                    "permissions": ["templates.read", "templates.write", "tools.read"],
+                    "permissions": [
+                        "assets.read", "assets.write", "templates.read",
+                        "templates.write", "tools.read",
+                    ],
                 },
             )
             self.assertEqual(before, db.execute("PRAGMA data_version").fetchone()[0])
@@ -116,7 +119,7 @@ class AccessTest(unittest.TestCase):
             self.act("member.create", api.account(role, role))
         root = self.state()
         presets = root["policy"]["roles"]
-        self.assertEqual(len(presets["admin"]), 19)
+        self.assertEqual(len(presets["admin"]), 21)
         self.assertEqual(len(presets), 6)
         self.assertEqual(root["me"]["permissions"], presets["admin"])
         record = next(r for r in root["evaluations"] if r["task"] == "T-10446")

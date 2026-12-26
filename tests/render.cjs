@@ -31,6 +31,7 @@ for (const moduleName of [
   'audit',
   'dispatch',
   'tools',
+  'assets',
 ]) {
   const file = path.join(__dirname, '..', 'app', 'static', moduleName + '.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
@@ -391,7 +392,7 @@ assert.match(changes,/林溪/);
 assert.match(changes,/audit-page/);
 assert.doesNotMatch(changes,/<img src=x>/);
 assert.match(auditDiff({permissions:['templates.read']},{permissions:['templates.read','servers.read']}),/服务器 · 查看/);
-assert.doesNotMatch(auditDiff({permissions:['templates.read']},{permissions:['templates.read','servers.read']}),/任务模板/);
+assert.doesNotMatch(auditDiff({permissions:['templates.read']},{permissions:['templates.read','servers.read']}),/任务工具/);
 assert.match(auditRows({items:[],total:0},0),/暂无变更记录/);
 assert.deepEqual(Object.keys(presets).sort(),Object.keys(roles).sort());
 const all=[...permissionRows('admin',new Set(presets.admin)).matchAll(/data-permission="([^"]+)"/g)].map(m=>m[1]).sort();
@@ -403,6 +404,7 @@ for(const [role,rights] of Object.entries(presets)){
  S.me={...S.me,role,permissions:rights};
  const may=(p)=>rights.includes(p);
  assert.equal(canPage('toString'),false);
+ assert.equal(canPage('assets'),may('assets.read'));
  assert.equal(canPage('tools'),may('tools.read'));
  assert.equal(canPage('queue'),may('tasks.read'));
  assert.equal(canPage('servers'),may('servers.read'));
@@ -418,6 +420,7 @@ for(const [role,rights] of Object.entries(presets)){
   assert.doesNotMatch(body,/NaN|Infinity|undefined/,role+page);
   if(page==='settings')assert.equal(body.split('class="settings-actions"').length,3);
   if(!may('tasks.write'))assert.doesNotMatch(body,/data-act="(newtask|batch)"/);
+  if(!may('assets.write'))assert.doesNotMatch(body,/data-act="asset-(new|edit)"/);
   if(!may('tools.write'))assert.doesNotMatch(body,/data-act="tool-(new|edit)"/);
   if(!may('templates.write'))assert.doesNotMatch(body,/data-act="(edittemplate|cloneTpl)"/);
   if(!may('quality.publish'))assert.doesNotMatch(body,/data-act="qa-(new|edit)"/);
@@ -435,7 +438,7 @@ assert.ok(dispatched.has('templates.read')&&dispatched.has('tasks.read'));
 assert.ok(!changeGrant(dispatched,'templates.read',false,requires).has('tasks.write'));
 S.me={...S.me,role:'tester',permissions:[],custom:true};
 assert.match(overview(),/尚未分配业务权限/);
-assert.doesNotMatch(nav(),/任务中心|服务器管理|评测中心|回归测试|任务模板/);
+assert.doesNotMatch(nav(),/任务中心|服务器管理|评测中心|回归测试|任务工具|资产库/);
 `,
   context,
 );

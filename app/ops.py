@@ -150,7 +150,7 @@ def _unique(rows, item, field, label):
 def _resource(state, kind, verb, data, actor, now):
     """Edit whitelisted fields and check the complete proposed record before commit."""
     is_node = kind == "server"
-    label = "节点" if is_node else "模板"
+    label = "节点" if is_node else "任务工具"
     rows = state[kind + "s"]
     old = None if verb == "create" else _get(rows, data.get("id"), label)
     if verb == "delete":
@@ -235,7 +235,7 @@ def _resource(state, kind, verb, data, actor, now):
             if "input" not in data and (not old or proposed["key"] != old["key"]):
                 proposed["input"] = tool.get("input", {})
         proposed["description"] = _text(
-            proposed.get("description", ""), "模板描述", 2048, optional=True
+            proposed.get("description", ""), "任务工具描述", 2048, optional=True
         )
         proposed["input"] = _payload(proposed.get("input", {}))
         proposed["updated"] = now
@@ -268,7 +268,7 @@ def _target(state, ident, key):
 
 
 _EDITABLE = {"priority", "held", "server", "product", "priority_card"}
-_TASK_FIELDS = _EDITABLE | {"name", "key", "template", "input"}
+_TASK_FIELDS = _EDITABLE | {"name", "key", "template", "input", "asset_ids"}
 
 
 def _new_ids(rows, prefix):
@@ -284,16 +284,18 @@ def _new_ids(rows, prefix):
 
 
 def _build_task(state, data, actor, now, ident, parent_id):
+    from . import assets
+
     template = {}
     if data.get("template") is not None:
-        template = _get(state["templates"], data["template"], "模板")
+        template = _get(state["templates"], data["template"], "任务工具")
         if not template["enabled"]:
-            raise ValueError("该模板已停用")
+            raise ValueError("该任务工具已停用")
     key = _text(data.get("key", template.get("key")), "任务类型")
     if template and key != template["key"]:
-        raise ValueError("任务类型与所选模板不一致")
+        raise ValueError("任务类型与所选任务工具不一致")
     tool = tools.require_enabled(state, key)
-    return {
+    task = {
         "id": ident,
         "parent_id": parent_id,
         "name": _text(data.get("name"), "任务名称"),
@@ -321,6 +323,9 @@ def _build_task(state, data, actor, now, ident, parent_id):
         "started": None,
         "finished": None,
     }
+    if "asset_ids" in data:
+        task["asset_ids"] = assets.references(state, data["asset_ids"])
+    return task
 
 
 def _create_task(state, data, actor, now):
@@ -329,6 +334,10 @@ def _create_task(state, data, actor, now):
     group = None
     if "children" in data:
         _fields(data, _TASK_FIELDS | {"children"})
+        if "asset_ids" in data:
+            from . import assets
+
+            assets.references(state, data["asset_ids"])
         children = data["children"]
         if not isinstance(children, list) or not 1 <= len(children) <= 100:
             raise ValueError("请一次提交 1 至 100 个子任务")
@@ -394,6 +403,10 @@ def _task_change(state, verb, task, data, now):
     if verb == "retry":
         if status not in {"failed", "cancelled"}:
             raise ValueError(f"{task['id']} 仅失败或已取消的任务可重试")
+        if task.get("asset_ids"):
+            from . import assets
+
+            assets.references(state, task["asset_ids"])
         tool = tools.find(state, task["key"])
         if tool and not tool["enabled"]:
             raise ValueError("该工具已停用，暂时无法重试")
@@ -655,5 +668,9 @@ def apply(state, action, data, actor, now):
     if kind == "task" and verb in ("update", "cancel", "retry", "batch"):
         return _change_tasks(state, verb, data, actor, now)
     if kind == "worker" and verb in ("heartbeat", "claim", "report"):
-        return _worker(state, verb, data, actor, now)
+        result = _worker(state, verb, data, actor, now)
+        if "asset_ids" in result:
+            result = result.copy()
+            del result["asset_ids"]
+        return result
     raise ValueError("未知操作")

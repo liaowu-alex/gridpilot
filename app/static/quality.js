@@ -382,6 +382,7 @@ function qDetailBody(r, s, compact = false) {
      : '') +
    label('结束时间', date(r.finished, 'long'))
  }</div>
+ ${assetLinks(r)}
  ${r.backfill ? warning('补评记录 · ' + r.backfill.actor + ' · ' + date(r.backfill.at, 'long')) : ''}
  ${r.simulated ? '<p class="hint">文件名和测量值均为预置测试数据。</p>' : ''}
  ${r.execution === 'success' && s ? `<h4>自动检查 · ${signal}</h4>${qChecks(r.checks, r.input)}` : warning(r.reason)}
@@ -436,7 +437,8 @@ async function displayRecord(id, draft = {}) {
     board ? '产出复核' : '评测详情',
     board
       ? mediaBoard(r, spec, media, reviewFields)
-      : qDetailBody(r, spec) +
+      : (page === 'assets' && r.execution === 'success' ? warning('本轮没有关联产出文件，可查看下方的执行记录和输出数据。') : '') +
+          qDetailBody(r, spec) +
           (r.execution === 'success' && can('quality.review') && !r.review
             ? '<details class="ev-fold"><summary>关联输入图片或输出文件</summary><div class="ev-pair">' +
               mediaSide(r, 'input', media.input) +
@@ -555,7 +557,7 @@ function editStandard(key = '', old = null) {
     .join('')}</datalist>`;
   const example = (name, val, rows = 6) => textBox(name, JSON.stringify(val, null, 2), rows);
   const b = `<div class="q-editor">${input('base', old?.version || 0, '', 'hidden', '')}
- ${pair(field('任务 Key', input('standardKey', key, '例如 txt2img', 'text', key ? 'required readonly' : 'required list="keysAvailable" maxlength="128"') + dataList, '与任务模板中的 Key 完全一致。'), field('标准名称', input('title', old?.name || t?.name, '例如 高清文生图')))}
+ ${pair(field('任务 Key', input('standardKey', key, '例如 txt2img', 'text', key ? 'required readonly' : 'required list="keysAvailable" maxlength="128"') + dataList, '与任务工具中的 Key 完全一致。'), field('标准名称', input('title', old?.name || t?.name, '例如 高清文生图')))}
  <div class="q-step"><b>1</b>输入样例与预期输出</div>
  <p class="hint">填一组应当合格的数据。试评只检查这组样例，不调用执行节点。</p>
  ${pair(field('输入参数 · JSON', example('sampleIn', inputData)), field('预期输出 · JSON', example('sampleOut', sampleOut)))}

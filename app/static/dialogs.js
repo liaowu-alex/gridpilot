@@ -123,13 +123,13 @@ const targets = (key) => [
   ...matchNodes(key).map((n) => [n.id, n.name + (n.online ? '' : ' · 离线')]),
 ];
 const priorityField = (p) => field('任务优先级', select('priority', priorityList, p));
-function newTask(tid, copy = null, kind = 'task', parentId = '', tool = null) {
+function newTask(tid, copy = null, kind = 'task', parentId = '', tool = null, asset = null) {
   const child = kind === 'child';
   const parent = child ? get('groups', parentId) : null;
   const source = copy || (parent && get('tasks', parent.child_ids[0])) || {};
   let enabled = S.templates.filter(usableTemplate),
     tpl = enabled.find((t) => t.id === tid);
-  if (!tpl && !copy && !tid && !tool) tpl = enabled[0];
+  if (!tpl && !copy && !tid && !tool && !asset) tpl = enabled[0];
   if (tpl && copy && tpl.key !== copy.key) tpl = null;
   const key = copy?.key || tpl?.key || tool?.key || '';
   const fields =
@@ -144,8 +144,9 @@ function newTask(tid, copy = null, kind = 'task', parentId = '', tool = null) {
       : `<label class="checkline"><input id="splitTask" type="checkbox" aria-controls="splitFields" aria-expanded="false">拆分为子任务</label><div id="splitFields" hidden>${childEditor()}</div>`) +
     productField(source) +
     passField() +
-    field('任务模板', select('template', [['', '自定义任务'], ...enabled.map((t) => [t.id, t.name])], tpl?.id || '')) +
+    field('任务工具', select('template', [['', '自定义任务'], ...enabled.map((t) => [t.id, t.name])], tpl?.id || '')) +
     toolPicker(key, !!tpl, true) +
+    taskAssets(source, asset) +
     pair(
       canPage('servers')
         ? field('执行节点', select('server', targets(key), ''))
@@ -164,6 +165,7 @@ function newTask(tid, copy = null, kind = 'task', parentId = '', tool = null) {
     (d) => ({
       ...d,
       ...ticketValue(d),
+      ...selectedAssets(),
       ...('children' in d ? { children: splitChildren(d.children) } : {}),
       ...(child ? { parent_id: parentId } : {}),
       template: d.template || null,
@@ -265,6 +267,7 @@ function taskDetails(t, update = false) {
  ${label('所属产品', productLabel(t))}${label('任务优先级', priorityLabel(t, queueMap().get(t.id)))}
  ${dispatchInfo(t)}${loadBar(t.progress, stages[taskStage(t)][1])}${t.message ? warning(t.message) : ''}${queueHint(t) ? warning(queueHint(t)) : ''}
  <div class="kvset">${(canPage('servers') ? label('执行节点', server) : '') + label('提交人', esc(t.owner)) + label('提交时间', date(t.created, 'long')) + label('开始时间', date(t.started, 'long')) + label('执行耗时', duration(t)) + label('执行轮次', '第 ' + t.attempt + ' 次')}</div>
+ ${assetLinks(t)}
  ${canPage('quality') ? taskQuality(t) : ''}${canPage('templates') ? codeBlock('输入参数', t.input) : ''}${Object.keys(t.output || {}).length ? codeBlock('输出结果', t.output) : ''}${t.legacy ? codeBlock('迁移记录', t.legacy) : ''}${timeline(t.id)}`;
   details('tasks', t.id, '任务详情', body, footer, update);
 }
@@ -357,12 +360,12 @@ function editTemplate(t, copy = false, tool = null) {
   const key = t?.key || tool?.key || '';
   const updating = t && !copy;
   edit(
-    updating ? '编辑模板' : copy ? '复制模板' : '新建模板',
-    field('模板名称', input('name', copy ? t.name + ' · 副本' : t?.name, '为这个模板取个名称')) +
+    updating ? '编辑任务工具' : copy ? '复制任务工具' : '新建任务工具',
+    field('任务工具名称', input('name', copy ? t.name + ' · 副本' : t?.name, '例如 短片转场 · 横屏')) +
       toolPicker(key) +
       field('描述', textBox('description', t?.description, 2)) +
       jsonField(t?.input || tool?.input) +
-      checkBox('enabled', '启用模板', t?.enabled ?? true),
+      checkBox('enabled', '启用任务工具', t?.enabled ?? true),
     updating ? 'template.update' : 'template.create',
     (d) => ({
       ...d,
@@ -370,7 +373,7 @@ function editTemplate(t, copy = false, tool = null) {
       input: jsonInput(d.input),
       enabled: !!d.enabled,
     }),
-    '保存模板',
+    '保存任务工具',
     true,
   );
   initToolFields(null, key);
@@ -382,10 +385,10 @@ function templateDetails(t) {
         btn('cloneTpl', '复制', 'copy', '', t.id) +
         btn('edittemplate', '编辑', 'edit', '', t.id)
       : '') +
-    (usableTemplate(t) && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'primary', t.id) : '');
+    (usableTemplate(t) && can('tasks.write') ? btn('newtask', '发起任务', 'plus', 'primary', t.id) : '');
   show(
-    '模板详情',
-    `<div class="summary">${ident(t.name, '任务模板', 'layers')}${templateStatus(t)}</div>${label('任务 Key', keyButton(t.key))}<p>${esc(t.description)}</p>${codeBlock('默认参数', t.input)}${timeline(t.id)}`,
+    '任务工具详情',
+    `<div class="summary">${ident(t.name, '任务工具', 'layers')}${templateStatus(t)}</div>${label('任务 Key', keyButton(t.key))}<p>${esc(t.description)}</p>${codeBlock('默认参数', t.input)}${timeline(t.id)}`,
     actions,
     true,
   );
@@ -434,6 +437,7 @@ function searchResults(query) {
     for (const [key, icon, act] of [
       ['servers', 'server', 'server'],
       ['tasks', 'task', 'task'],
+      ['assets', 'film', 'asset-open'],
       ['tools', 'cube', 'tool-view'],
       ['templates', 'layers', 'template'],
     ]) {

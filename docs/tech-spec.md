@@ -21,7 +21,8 @@ specification: []
 | REQ-012 · AC-1201、AC-1202、AC-1203 | 任务中心以主任务和独立任务分页，原地展开子项，从同一入口创建任务 |
 | REQ-013 · AC-1301、AC-1302、AC-1303 | 暂缓独立计数，列表与导出共用执行项筛选，恢复后重新计时 |
 | REQ-014 · AC-1401 至 AC-1403 | 复核同一原图生成的两段视频，分别记录结论 |
-| REQ-015 · AC-1501 至 AC-1505 | 登记工具、绑定节点、从模板派发并按 Key 评测 |
+| REQ-015 · AC-1501 至 AC-1505 | 登记工具、绑定节点、从参数预设派发并按 Key 评测 |
+| REQ-016 · AC-1601 至 AC-1605 | 查看视频模板和人像，按资产核对调用量、执行稳定性和成片 |
 
 ## 二、系统组成与交互方式
 
@@ -34,9 +35,9 @@ specification: []
 | 岗位 | 预设权限（未展开依赖） | 服务器 |
 |---|---|---|
 | 管理员 `admin` | 全部业务权限及 `members.manage`、`tokens.manage` | 查看、管理和令牌 |
-| 调度员 `operator` | `tasks.write`、`quality.review`、`lab.run`、`alerts.ack` | 无 |
-| 模板设计师 `designer` | `templates.write` | 无 |
-| 测试员 `tester` | `quality.review`、`quality.publish`、`lab.import` | 无 |
+| 调度员 `operator` | `tasks.write`、`quality.review`、`lab.run`、`alerts.ack`、`assets.read` | 无 |
+| 模板设计师 `designer` | `templates.write`、`assets.write` | 无 |
+| 测试员 `tester` | `quality.review`、`quality.publish`、`lab.import`、`assets.read` | 无 |
 | 运维员 `ops` | `servers.write`、`tools.write`、`tasks.read`、`alerts.ack` | 查看和管理 |
 | 观察员 `viewer` | `tasks.read`、`templates.read`、`quality.read`、`lab.read` | 无 |
 
@@ -44,7 +45,7 @@ specification: []
 
 | 相接 | 同步通道与数据 |
 |---|---|
-| 浏览器 ↔ Flask | API-001 元数据、API-002 文件与范围读取、API-003 复核、API-004 运行、API-005 历史、API-006 环境、API-007 任务、API-008 调度、API-009 工具 |
+| 浏览器 ↔ Flask | API-001 元数据、API-002 文件与范围读取、API-003 复核、API-004 运行、API-005 历史、API-006 环境、API-007 任务、API-008 调度、API-009 工具、API-010 资产 |
 | 执行端 → Flask | FLOW-002 心跳、领取和上报，可选的 API-002 节点推送，独立校验节点凭据 |
 | Flask ↔ SQLite | 各环境分别保存账号、节点、工作区快照、变更记录、评测、媒体及回归报告 |
 | Flask 或 CLI → FLOW-001 | 本地传入数据集和观测，返回逐例报告，示例读取随包说明和路由表 |
@@ -163,7 +164,7 @@ specification: []
 | `GET /api/tasks/<task_id>` | 需要 `tasks.read`。传实际主任务编号返回摘要，传子任务或独立任务编号返回执行项。先查现有任务，避免旧版导入编号冲突。成功返回 `{"ok":true,"result":…}`，未登录 401、权限不足 403、未找到 404 |
 | `GET /api/state` | 有 `tasks.read` 时，`groups` 返回主任务汇总，`tasks` 返回执行项。按权限投影输入、模板、节点、输出和评测版本 |
 
-子项必须有自己的 `name`，可覆盖同次请求中的 `key`、`template`、`input`、`product`、`priority`、`server`、`held`、`priority_card`。禁止嵌套主任务、在子项内另传父编号或同时提交 `parent_id` 与 `children`。请求体上限 512 KiB，单项 JSON 输入不超过 256 KiB，同次创建展开模板后输入合计不超过 512 KiB。校验全组后事务写入，失败时不留半组。主任务编号与已有任务、组编号避重。
+子项必须有自己的 `name`，可覆盖同次请求中的 `key`、`template`、`input`、`product`、`priority`、`server`、`held`、`priority_card`、`asset_ids`。禁止嵌套主任务、在子项内另传父编号或同时提交 `parent_id` 与 `children`。请求体上限 512 KiB，单项 JSON 输入不超过 256 KiB，同次创建展开模板后输入合计不超过 512 KiB。校验全组后事务写入，失败时不留半组。主任务编号与已有任务、组编号避重。
 
 `task.update`、`task.cancel`、`task.retry` 和 `task.batch` 作用于执行项。追加时可关联已有主任务，更新时不能改挂。指定节点同时要求 `servers.read`。管理员才能传 `priority_card`，包括批量和嵌套子项。子项覆盖公共产品编号时，不继承其他产品的优先卡，需由管理员在该项明确授权。主任务汇总、状态优先次序和字段见第三节。
 
@@ -369,3 +370,21 @@ GET /api/evaluations/<id>/media 保持 result.input 和 result.output，顶层 c
 - **API-009-TC3** 对新登记的工具，调度预览与领取都要求节点显式绑定该 Key。执行端声明的可用 Key 只能缩小范围。普通执行端按本地处理函数表调用，ComfyUI 执行端按 `workflows` 查找工作流并校验参数。见[接入说明](WORKER-API.md)和[工作流配置](../WORKER.md)。
 - **API-009-TC4** 领取时按 Key 固定评测版本。上报时核对节点、任务 ID 和轮次，按[已发布规则](QUALITY.md)判断结果。实际输出与登记时的示例分别保存。
 - **API-009-TC5** `tools.write` 依赖 `tools.read`。模板设计师可读取可选工具，查看节点仍需 `servers.read`，绑定工具另需 `servers.write`。停用阻止新调用和重试，不删除队列、运行记录或旧评测。
+
+## API-010 资产登记与轮次统计 · REQ-016
+
+旧版参数预设仍使用 `templates`、`template` 和 `templates.*`，界面称为「任务工具（Tools）」。服务器绑定和任务 Key 仍由「工具管理」维护。视频模板和人像各有独立的资产 ID。
+
+| 接口 | 约定 |
+|---|---|
+| `POST /api/assets` | 以 multipart 提交 `file`、`kind`、`name` 和 `description`，使用会话、CSRF 令牌和变更原因。视频模板为 `video`，人像为 `portrait` |
+| `GET /api/state` | 根据权限返回 `assets`。条目包含资产 ID、分类、名称、说明、启用状态、文件信息、预览地址与统计数据。文件字节不随状态轮询 |
+| `GET /api/assets/<id>/file` | 根据当前工作区和 `assets.read` 校验访问。视频支持分段读取 |
+| `POST /api/action/asset.update` | 提交 `id` 和要更新的 `name`、`description` 或 `enabled`。替换原文件需另建资产，以保留历史 |
+| `POST /api/action/task.create` | 可附 `asset_ids` 数组，可选一个视频模板和一个人像。关联属于实际执行项，父级汇总不另算调用 |
+
+- **API-010-TC1** 上传验证文件类型、内容和大小，单份上限 32 MiB。视频限 MP4 或 WebM，人像限 PNG、JPEG 或 WebP。资产按所在工作区保存，停用后保留文件、记录和关联。
+- **API-010-TC2** 服务端校验引用的权限、分类、数量、存在性和可用状态。已停用资产不能用于新任务或重试。重新启用后重试保留关联。资产 ID 用于管理台追踪，不会自动注入工具输入或向执行端传送文件。
+- **API-010-TC3** 每个资产按任务 ID 与轮次去重。调用量为成功、失败、执行中和启动后取消的次数之和。执行稳定性为成功次数除以成功与失败次数之和。运行中按开始时间，已结束按结束时间计算近 7 天的窗口。每条资产分别统计，跨资产求和可能重复计算同时关联两类资产的任务。
+- **API-010-TC4** `stats.all` 与 `stats.week` 分别汇总全部与近 7 天的 `calls`、`success`、`failed`、`running`、`cancelled`。评测结论不改变执行统计。成片沿用对应评测 ID 和轮次的受保护媒体接口。无评测或文件时展示缺失状态。
+- **API-010-TC5** `assets.write` 依赖 `assets.read`。资产读取不授予任务或评测权限。历史记录只接受明确的资产 ID 关联，禁止按文件名、任务名或工具 Key 推断。仅在本地测试工作区将预置短片「晨谷热气球」与明确标记为测试数据的 `T-10446` 关联。

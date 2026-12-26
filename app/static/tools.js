@@ -38,7 +38,7 @@ function toolView() {
       ? [
           [
             'layers',
-            '有可用模板',
+            '已配置常用参数',
             active.filter((t) => S.templates.some((p) => p.key === t.key && p.enabled)).length,
             '个工具',
           ],
@@ -48,7 +48,7 @@ function toolView() {
       ? [['quality', '已启用评测', active.filter((t) => currentSpec(t.key)?.enabled).length, '个工具']]
       : []),
   ];
-  return `<div class="tool-metrics">${counts
+  return `<p class="note">${ico('help', 16)}在这里登记服务器能执行的工具，配置任务 Key、输入输出和节点绑定。常用参数可在「任务工具」中保存。</p><div class="tool-metrics">${counts
     .map(
       ([icon, name, n, sub]) =>
         `<div class="box"><span class="tool-icon">${ico(icon, 20)}</span><div><span>${name}</span><div><strong>${n}</strong><small>${sub}</small></div></div></div>`,
@@ -72,7 +72,7 @@ function toolTable(items) {
       '任务 Key',
       '调用方式',
       ...(servers ? ['绑定服务器'] : []),
-      ...(templates ? ['任务模板'] : []),
+      ...(templates ? ['任务工具'] : []),
       ...(quality ? ['评测标准'] : []),
       '状态',
       '操作',
@@ -131,17 +131,17 @@ function editTool(t) {
     field(
       '默认输入 · JSON',
       textBox('input', JSON.stringify(t?.input || {}, null, 2), 4, '{"text": "你好"}'),
-      '选择此工具时自动填入模板。请勿写入密码、密钥或个人信息。',
+      '新建任务工具时自动填入这些参数。请勿写入密码、密钥或个人信息。',
     ) +
     field(
       '输出样例 · JSON',
       textBox('output', JSON.stringify(t?.output || {}, null, 2), 4, '{"characters": 2}'),
       '供建立评测标准时参考。发布标准后，按标准中的规则验收。',
     ) +
-    checkBox('enabled', '启用工具，允许创建任务和模板', t?.enabled ?? true) +
+    checkBox('enabled', '启用后允许提交任务和保存常用参数', t?.enabled ?? true) +
     '<p class="hint">停用后，已排队和执行中的任务会继续处理。</p>' +
     (t?.legacy ? warning('保存后，此工具仅派发到明确绑定该 Key 的服务器。请先检查绑定。') : '') +
-    (!S.tools_managed ? warning('首次保存后，本环境新建模板和提交任务须使用已登记且启用的工具。') : '');
+    (!S.tools_managed ? warning('首次保存后，本环境新建任务工具和提交任务须使用已登记且启用的工具。') : '');
   edit(
     updating ? '编辑工具' : '注册工具',
     body,
@@ -182,8 +182,8 @@ function toolDetails(t) {
     }
     ${
       templates
-        ? `<div class="tool-subhead"><b>任务模板 · ${templates.length}</b>${can('templates.write') && t.enabled ? btn('tool-template', '新建模板', 'plus', 'link', t.id) : ''}</div>
-      ${templates.map((p) => `<button class="result" type="button" data-act="template" data-id="${esc(p.id)}">${ident(p.name, p.key, 'layers')}${templateStatus(p)}</button>`).join('') || '<small>暂无关联模板</small>'}`
+        ? `<div class="tool-subhead"><b>任务工具 · ${templates.length}</b>${can('templates.write') && t.enabled ? btn('tool-template', '新建任务工具', 'plus', 'link', t.id) : ''}</div>
+      ${templates.map((p) => `<button class="result" type="button" data-act="template" data-id="${esc(p.id)}">${ident(p.name, p.key, 'layers')}${templateStatus(p)}</button>`).join('') || '<small>暂无关联任务工具</small>'}`
         : ''
     }
     ${canPage('quality') ? label('评测标准', spec ? btn('qa-spec', spec.name + ' · v' + spec.version + (spec.enabled ? '' : '（停用）'), '', 'link', t.key) : can('quality.publish') ? btn('qa-new', '新建评测标准', 'plus', 'link', t.key) : '未设置') : ''}
@@ -236,7 +236,7 @@ function toolPicker(key, template = false, fromTask = false) {
   return (
     info +
     pair(
-      field('调用工具', choose),
+      field('执行端工具', choose),
       field(
         '任务 Key',
         input(

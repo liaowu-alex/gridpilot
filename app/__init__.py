@@ -26,6 +26,7 @@ ROOTS = {
     "/admin/tasks": "tasks",
     "/admin/templates": "templates",
     "/admin/tools": "tools",
+    "/admin/assets": "assets",
     "/admin/evaluations": "quality",
     "/admin/regression": "lab",
     "/admin/users": "users",
@@ -188,9 +189,10 @@ def create_app(config=None):
     app.json.ensure_ascii = False
     with app.app_context():
         app.secret_key = store.bootstrap()
-    from . import audit, lab, media, ops, quality, seed
+    from . import assets, audit, lab, media, ops, quality, seed
 
     media.register(app, account, AccessDenied)
+    assets.register(app, account)
     lab.register(app, account, AccessDenied)
     audit.install(app)
 
@@ -199,18 +201,24 @@ def create_app(config=None):
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Referrer-Policy"] = "same-origin"
         resp.headers["Content-Security-Policy"] = (
-            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'"
+            "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'"
         )
+        if request.endpoint == "asset_file":
+            resp.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         if request.endpoint != "static":
             resp.headers["Cache-Control"] = "no-store"
         return resp
 
     @app.before_request
     def check_origin():
-        if request.method == "POST" and not request.path.startswith("/api/worker/"):
+        if request.endpoint == "asset_file" or (
+            request.method == "POST" and not request.path.startswith("/api/worker/")
+        ):
             origin = request.headers.get("Origin")
             if origin is not None and origin != request.host_url.rstrip("/"):
                 raise AccessDenied("请求来源与当前工作区不一致，请在当前环境重新操作")
+            if request.method != "POST":
+                return
             csrf = session.get("csrf", "")
             if not csrf or not hmac.compare_digest(
                 csrf.encode(), request.headers.get("X-CSRF-Token", "").encode()
@@ -478,7 +486,9 @@ def create_app(config=None):
                 ops.log(s, actor, "更新个人资料", actor, "账号设置已更新", now)
                 session["version"] += 1
                 return jsonify(ok=True)
-            access.authorize(user, action, data)
+            access.authorize(user, action, data, s)
+            if action == "asset.update":
+                return jsonify(ok=True, result=assets.update(s, data, actor, now))
             if action == "scheduler.update":
                 from . import dispatch
 
@@ -494,6 +504,7 @@ def create_app(config=None):
                 return jsonify(ok=True, result=result)
             if action == "demo.reset" and demo:
                 media.reset(con)
+                con.execute("DELETE FROM asset_files")
                 lab.reset(con)
                 s.clear()
                 s.update(seed.demo(now))

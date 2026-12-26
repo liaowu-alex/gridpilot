@@ -32,15 +32,21 @@ python3 run.py --mode test
 
 在浏览器打开 `http://127.0.0.1:7311/`，新建测试库的管理员账号是 `ops_admin`。在登录页展开「在哪里查看测试账号？」可找到本机生成的初始密码文件。已有工作区沿用原账号和密码。
 
-## 从工具到任务模板
+## 视频模板与人像资产
+
+在[资产库](GUIDE.md#资产库)中选一条视频模板，播放原片，查看近 7 天或全部时间的调用量、执行成功率和生成结果。打开某次结果可以核对成片和评测结论。人像图片单独归档。统计只包含明确关联且已启动的任务轮次。实际运行时，素材仍需按执行端要求填写在输入参数中。
+
+<picture><img src="docs/screenshots/asset-library.png" alt="视频模板详情，展示原片、调用量、执行成功率和每一轮的评测状态" width="100%"></picture>
+
+## 工具管理与任务工具
 
 以「文本统计」为例。运维员把工具登记为 `text.count`，在服务器上把这个 Key 对应到本地的 [`count_text` 函数](text_worker.py)，再给节点勾选「文本统计」。工具详情可以核对哪些服务器已绑定、哪些执行端上报了这个 Key，以及当前使用的评测标准。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/tools.png" alt="工具管理，查看文本统计和图像工具的任务 Key、绑定服务器、模板和评测版本" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/tools.png" alt="工具管理，查看文本统计和图像工具的任务 Key、绑定服务器、参数预设和评测版本" width="100%"></picture>
 
-模板设计师在「新建模板」中选择「文本统计」，系统自动填入只读 Key 和默认 JSON。保存时可以调整输入，其他模板保持原样。截图里的文本统计工具按[接入指南](docs/WORKER-API.md)添加，初始测试库自带七个图像与视频工具。
+在「任务工具 · Tools」中新建一份常用配置，选择「文本统计」，系统自动填入只读 Key 和默认 JSON。修改参数只影响这份配置。截图里的文本统计工具按[接入指南](docs/WORKER-API.md)添加，初始测试库自带七个图像与视频工具。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/template-tool.png" alt="在新建模板中选择文本统计，自动填入 text.count 和默认输入" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/template-tool.png" alt="选择文本统计，自动填入 text.count 和默认输入" width="100%"></picture>
 
 ## 从提交到验收
 
@@ -86,15 +92,15 @@ python3 run.py --mode test
 
 从管理员、调度员、模板设计师、测试员、运维员、观察员六个岗位开始，再按成员调整。例如，给模板设计师单独开放「服务器查看」，就能看负载，同时保留对节点配置和令牌管理的限制。管理员可以查到谁在何时调整了权限、为什么改和变更结果。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/roles.png" alt="角色权限，展示六个岗位在任务、模板、评测、回归与服务器上的默认授权" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/roles.png" alt="角色权限，展示六个岗位在任务、参数预设、评测、回归与服务器上的默认授权" width="100%"></picture>
 
 ## 让服务器执行自己的工具
 
 1. 运行 `python3 run.py --mode live --env dev`，打开 [本地开发工作区](http://127.0.0.1:7312/) 并创建管理员。在「工具管理」登记名称、Key、调用方式、默认输入和输出样例。
 2. 在「服务器管理」勾选该工具并签发节点令牌。按 [Worker API](docs/WORKER-API.md) 启动 [CPU 文本执行端](text_worker.py) 或 [ComfyUI 执行端](WORKER.md)。实际程序和工作流由执行端在本机配置。
-3. 在工具详情中建立并试评[评测标准](docs/QUALITY.md)，用模板提交任务。按任务 ID 查进度和验收结果，按 Key 查同类调用。
+3. 在工具详情中建立并试评[评测标准](docs/QUALITY.md)，通过任务工具提交任务。按任务 ID 查进度和验收结果，按 Key 查同类调用。
 
-**升级已有工作区时**，首次注册或编辑工具后，新建模板和新提交的任务都需要使用已登记且启用的 Key。请先检查旧工具和节点绑定，详见[升级说明](GUIDE.md#工具管理与旧工作区)。
+**升级已有工作区时**，首次注册或编辑工具后，新建任务工具和新提交的任务都需要使用已登记且启用的 Key。请先检查旧工具和节点绑定，详见[升级说明](GUIDE.md#工具管理与旧工作区)。
 
 默认服务只监听本机，使用 Flask 开发服务器和 SQLite，适合本地试用与小规模验证。不要将开发服务器直接暴露到公网。跨机接入请使用 HTTPS，妥善保管节点令牌。[环境与权限说明](GUIDE.md#选择环境)
 

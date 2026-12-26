@@ -2,7 +2,7 @@
 
 import json
 
-from . import quality, tools
+from . import assets, quality, tools
 
 
 class AccessDenied(Exception):
@@ -10,6 +10,7 @@ class AccessDenied(Exception):
 
 
 REQUIRES = {
+    "assets.write": ["assets.read"],
     "tasks.write": ["tasks.read", "templates.read"],
     "templates.write": ["templates.read"],
     "templates.read": ["tools.read"],
@@ -40,9 +41,9 @@ def expand(*scopes):
 
 ROLES = {
     "admin": sorted(SCOPES | PLATFORM),
-    "operator": expand("tasks.write", "quality.review", "lab.run", "alerts.ack"),
-    "designer": expand("templates.write"),
-    "tester": expand("quality.review", "quality.publish", "lab.import"),
+    "operator": expand("assets.read", "tasks.write", "quality.review", "lab.run", "alerts.ack"),
+    "designer": expand("assets.write", "templates.write"),
+    "tester": expand("assets.read", "quality.review", "quality.publish", "lab.import"),
     "ops": expand("servers.write", "tools.write", "tasks.read", "alerts.ack"),
     "viewer": expand("tasks.read", "templates.read", "quality.read", "lab.read"),
 }
@@ -105,6 +106,7 @@ _ACTIONS = {
         ("member.create", "member.update", "member.password", "demo.reset"),
         "members.manage",
     ),
+    "asset.update": "assets.write",
     "scheduler.update": "members.manage",
     "tool.create": "tools.write",
     "tool.update": "tools.write",
@@ -146,12 +148,16 @@ _EVENT_SCOPES = {
         key: {"tools.read"}
         for key in ("注册工具", "编辑工具", "启用工具", "停用工具")
     },
+    "新增资产": {"assets.read"},
+    "编辑资产": {"assets.read"},
     "绑定素材": {"quality.read", "servers.read"},
     "运行回归测试": {"lab.read"},
     "离线导入": {"servers.read", "templates.read", "tasks.read"},
     **{
         verb + label: {scope}
-        for label, scope in (("节点", "servers.read"), ("模板", "templates.read"))
+        for label, scope in (
+            ("节点", "servers.read"), ("模板", "templates.read"), ("任务工具", "templates.read")
+        )
         for verb in ("创建", "编辑", "启用", "停用", "删除")
     },
 }
@@ -185,12 +191,21 @@ def _events(state, rights):
     return result
 
 
-def authorize(user, action, data):
+def authorize(user, action, data, state=None):
     if action == "quality.preview":
         return require(user, "quality.review", "quality.publish")
     if action not in _ACTIONS:
         raise ValueError("不支持的操作")
     require(user, _ACTIONS[action])
+    if action == "task.retry" or (action == "task.batch" and data.get("action") == "retry"):
+        # A retry reuses its immutable links even though the request only names tasks.
+        if "assets.read" not in user["permissions"]:
+            ids = data.get("ids") if action == "task.batch" else [data.get("id")]
+            if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+                raise ValueError("请指定任务编号")
+            selected = set(ids)
+            if state is None or any(t.get("asset_ids") and t["id"] in selected for t in state["tasks"]):
+                require(user, "assets.read")
     if action in ("task.create", "task.update", "task.batch"):
         children = data.get("children")
         parts = [data] + (
@@ -198,6 +213,8 @@ def authorize(user, action, data):
             if isinstance(children, list)
             else []
         )
+        if any("asset_ids" in item for item in parts):
+            require(user, "assets.read")
         # Priority passes stand for an upstream entitlement, not an operator preference.
         if user["role"] != "admin" and any("priority_card" in item for item in parts):
             raise AccessDenied("只有管理员可以设置优先卡")
@@ -229,6 +246,8 @@ def project(row, kind, rights):
     visible = row.copy()
     # Imported reference metadata can carry raw hosts and cross-module IDs.
     visible.pop("legacy", None)
+    if "assets.read" not in rights:
+        visible.pop("asset_ids", None)
     if kind in ("task", "quality") and "servers.read" not in rights:
         visible["server"] = None
     if kind == "task":
@@ -270,6 +289,7 @@ def snapshot(state, rights, now=None):
         }
     return {
         **dispatch.projected(state, rights, now),
+        "assets": assets.snapshot(state, now) if "assets.read" in rights else [],
         "servers": rows("servers", "server"),
         "tasks": rows("tasks", "task"),
         "templates": rows("templates", "template"),

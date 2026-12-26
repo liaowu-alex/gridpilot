@@ -32,13 +32,19 @@ python3 run.py --mode test
 
 Open `http://127.0.0.1:7311/`. New test workspaces use `ops_admin` as the administrator. Expand **在哪里查看测试账号？** on the login screen to find the local file with your generated password. Existing workspaces keep their credentials.
 
-## From tool registration to a reusable template
+## Video templates and portraits
+
+Open the [asset library](GUIDE.md#资产库) to preview a clip or portrait, compare usage and execution success rates over the last seven days or all time, and inspect individual outputs and review decisions. Only started attempts explicitly linked to the asset count. Linking tracks usage. Workers still receive media through their configured input parameters.
+
+<picture><img src="docs/screenshots/asset-library.png" alt="Video template preview, usage, execution success rate and review status for each attempt" width="100%"></picture>
+
+## Registered tools and reusable task settings
 
 An operator registers `text.count`, maps that Key to the local [`count_text` function](text_worker.py) and enables it on a worker. The tool detail view lists bindings, worker reports and the current evaluation standard.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/tools.png" alt="Registered tools with Keys, worker bindings, templates and evaluation versions" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/tools.png" alt="Registered tools with Keys, worker bindings, presets and evaluation versions" width="100%"></picture>
 
-A template designer selects the tool. GridPilot fills in its read-only Key and default input. Editing those parameters affects only this template. The initial test workspace has seven media tools. The screenshots also show the [text counter added in the setup guide](docs/WORKER-API.md#english-quick-reference).
+Select a registered tool under **任务工具 · Tools** to save a reusable preset. GridPilot fills in its read-only Key and default input. Editing those parameters affects only that preset. The initial test workspace has seven media tools. The screenshots also show the [text counter added in the setup guide](docs/WORKER-API.md#english-quick-reference).
 
 <picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/template-tool.png" alt="Choosing the text counter fills in text.count and its default JSON input" width="100%"></picture>
 
@@ -90,9 +96,9 @@ Start with six roles and adjust permissions per member. A template designer can 
 
 1. Run `python3 run.py --mode live --env dev`. Open the [local development workspace](http://127.0.0.1:7312/), create an administrator and register a tool with a name, Key, worker type, default input and example output.
 2. Bind the tool to a node and issue a node token. Start the [CPU example](text_worker.py) or [ComfyUI worker](WORKER.md) using the [Worker API](docs/WORKER-API.md#english-quick-reference). Each worker keeps its executable mapping locally.
-3. Publish an [evaluation standard](docs/QUALITY.md), submit a job from the template and use its ID to inspect the result. Search by Key to see related jobs.
+3. Publish an [evaluation standard](docs/QUALITY.md), submit a job from the preset and use its ID to inspect the result. Search by Key to see related jobs.
 
-**Upgrading an existing workspace?** After the first tool registration or edit, new templates and jobs must use a registered, enabled Key. Check existing bindings first. Newly registered or adopted tools require explicit node bindings.
+**Upgrading an existing workspace?** After the first tool registration or edit, new presets and jobs must use a registered, enabled Key. Check existing bindings first. Newly registered or adopted tools require explicit node bindings.
 
 Local test mode keeps its own data. Live development, test, and production workspaces each have a separate database. The bundled Flask development server uses SQLite and listens on loopback. Keep it off the public internet. Use HTTPS between machines and keep `instance/` private.
 

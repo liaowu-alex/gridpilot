@@ -36,9 +36,11 @@ _LABELS = {
     "token.revoke": "撤销节点令牌",
     "tool.create": "注册工具",
     "tool.update": "编辑工具",
-    "template.create": "创建模板",
-    "template.update": "编辑模板",
-    "template.delete": "删除模板",
+    "asset.create": "新增资产",
+    "asset.update": "编辑资产",
+    "template.create": "创建任务工具",
+    "template.update": "编辑任务工具",
+    "template.delete": "删除任务工具",
     "task.create": "创建任务",
     "task.update": "调整任务",
     "task.cancel": "取消任务",
@@ -87,6 +89,7 @@ _FIELDS = {
 }
 _SAFE = {
     "server": ("enabled", "slots", "vram"),
+    "asset": ("enabled", "kind"),
     "template": ("enabled",),
     "tool": ("enabled", "kind", "legacy"),
     "task": (
@@ -116,7 +119,9 @@ def _action():
         return args["action"] if args["action"] in _LABELS else None
     if request.endpoint == "auth" and args["action"] == "setup":
         return "auth.setup"
-    return {"replay": "lab.run", "media_file": "media.bind"}.get(request.endpoint)
+    return {
+        "replay": "lab.run", "media_file": "media.bind", "asset_upload": "asset.create",
+    }.get(request.endpoint)
 
 
 def _actor(con):
@@ -268,7 +273,7 @@ def begin(con, state):
             entry["target"] = ident
             entry["before"] = _snapshot(rows[ident], kind)
             # Compare submitted fields in memory. Never serialize their raw contents.
-            if verb == "update" and kind in ("template", "server", "tool"):
+            if verb == "update" and kind in ("template", "server", "tool", "asset"):
                 g.audit_original = {k: rows[ident].get(k) for k in _FIELDS if k in data}
     elif action == "media.bind":
         entry["target"] = _identifier(request.view_args["record_id"]) or "评测素材"
@@ -352,7 +357,7 @@ def finish(con, state, entry):
         else:
             row = _rows(state, kind, {entry["target"]}).get(entry["target"], {})
         entry["after"] = _snapshot(row, kind)
-        if verb == "update" and kind in ("template", "server", "tool"):
+        if verb == "update" and kind in ("template", "server", "tool", "asset"):
             changed = [
                 _FIELDS[k] for k, old in g.audit_original.items() if row.get(k) != old
             ]

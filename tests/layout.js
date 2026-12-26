@@ -102,6 +102,34 @@
     check(dropdown >= 37 && Math.abs(threshold - dropdown) <= 1, '偏好字段高度');
     notes.push('字段 ' + dropdown + '/' + threshold + ' px');
     notes.push('设置 ' + rows('.settings > .box', '.settings-actions', width > 760));
+    open('assets');
+    const clip = S.assets.find((a) => a.kind === 'video');
+    const player = $('#assetPanel video');
+    check(clip && player && player.controls && $('.asset-item[aria-pressed=true]'), '视频模板预览');
+    check(clip.stats.all.calls === 1 && $('#assetPanel .asset-results').textContent.includes('T-10446'),
+      '视频模板调用与结果归属');
+    check(assetPercentage({success:1,failed:1,running:1}) === '50%' &&
+      assetPercentage({success:0,failed:0,cancelled:1}) === '—', '执行成功率口径');
+    check(rows('.asset-kpi').length, '统计卡对齐');
+    refreshAssetShelf();
+    check(player === $('#assetPanel video'), '刷新保留播放器');
+    await assetAction('asset-task', clip.id);
+    check(selectedAssets().asset_ids?.[0] === clip.id && !$('#popup [name=key]').value, '关联资产不指定工具');
+    closeDialog();
+    await assetAction('asset-kind', 'portrait');
+    check($('.asset-empty') && !$('#assetPanel video'), '人像库初始为空');
+    editAsset();
+    check($('#assetUpload').accept.includes('image/png') && !$('#assetUpload').accept.includes('video'),
+      '人像库文件格式');
+    closeDialog();
+    open('assets');
+    const adminRights = S.me.permissions;
+    S.me.permissions = ['assets.read'];
+    open('assets');
+    check(!$('.asset-results table') && !$('[data-act=asset-edit]') && !$('[data-act=asset-task]') &&
+      !$('.asset-results').innerText.includes('T-10446'), '仅有资产查看权不暴露任务或操作');
+    S.me.permissions = adminRights;
+    notes.push('视频预览、统计、人像、授权');
     open('tools');
     const registered = S.tools.find((t) => t.key === 'txt2img');
     check(registered && $('.tool-list .key-copy'), '工具列表与 Key');

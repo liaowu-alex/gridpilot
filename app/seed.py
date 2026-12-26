@@ -462,6 +462,9 @@ def demo(now: int):
             group["created"], group["owner"], "创建主任务", group["id"], group["name"]
         )
     state["events"].sort(key=lambda r: r["at"], reverse=True)
+    from . import assets
+
     tools.initialize(state, demo=True)
+    assets.initialize_demo(state)
     state["metrics"] = _metrics(now, servers[:9])
     return state

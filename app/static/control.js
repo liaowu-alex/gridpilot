@@ -37,6 +37,7 @@ async function reload(manual = false) {
       selected.clear();
       f = {};
     }
+    const previousLibrary = page === 'assets' && S && assetRevision(S);
     S = s;
     if (directLink && canPage('quality')) {
       const linked = qLinkedRecord(location.search);
@@ -62,6 +63,11 @@ async function reload(manual = false) {
         return;
       }
       closeDialog();
+    }
+    // Polling should not restart a playing video or discard an asset selection.
+    if (page === 'assets' && !manual && previousLibrary && $('#assetShelf') && !$('.dialog')) {
+      if (previousLibrary !== assetRevision(S)) refreshAssetShelf();
+      return;
     }
     if (!$('.dialog') && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName))
       paint();
@@ -125,6 +131,7 @@ async function send(action, data) {
     closeDialog();
     document.activeElement?.blur();
     if (action === 'demo.reset') labClear();
+    if (action === 'asset.update') f.q = '';
     if (action === 'task.create') {
       const parentId = r.result.child_ids ? r.result.id : r.result.parent_id;
       route('tasks', parentId ? { expanded: new Set([parentId]) } : {});
@@ -279,6 +286,7 @@ async function handle(act, id) {
   const n = get('servers', id),
     t = get('tasks', id),
     tpl = get('templates', id);
+  if (act.startsWith('asset-')) return assetAction(act, id);
   if (act.startsWith('tool-')) return toolAction(act, id);
   if (act.startsWith('lab-')) return labAction(act.slice(4), id);
   if (act.startsWith('qa-')) return qualityAction(act.slice(3), id);
@@ -409,7 +417,7 @@ async function handle(act, id) {
       return editTemplate(tpl, true);
     case 'deleteTpl':
       return confirmAction(
-        '删除模板',
+        '删除任务工具',
         `确定删除「${tpl.name}」？已提交的任务会保留参数。`,
         'template.delete',
         { id },
@@ -447,7 +455,7 @@ async function handle(act, id) {
     case 'resetDemo':
       return confirmAction(
         '恢复示例数据',
-        '将清空新增任务、节点、上传素材和回归报告，恢复预置测试数据。账号、权限和变更记录会保留。',
+        '将清空新增任务、节点、资产库上传内容、评测素材和回归报告，恢复预置测试数据。账号、权限和变更记录会保留。',
         'demo.reset',
         {},
         '确认恢复',
@@ -522,6 +530,11 @@ document.addEventListener('input', (e) => {
   if (el.closest('#dispatchEditor')) refreshShares();
   if (el.closest('#qRules')) $('#qRules').dataset.edited = 'true';
   if (el.closest('.q-editor')) qUpdate();
+  if (el.id === 'assetFind') {
+    f.q = el.value;
+    f.assetPage = 1;
+    return refreshAssetShelf();
+  }
   if (el.id === 'qualityFind') {
     f.q = el.value;
     f.p = 1;
@@ -547,6 +560,12 @@ function updateTarget(key) {
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (!S) return;
+  if (el.id === 'assetSort' || el.id === 'assetRange') {
+    f[el.id] = el.value;
+    f.assetPage = 1;
+    return refreshAssetShelf();
+  }
+  if (el.id === 'assetUpload') return previewAssetFile(el);
   if (el.id === 'splitTask') {
     const body = $('#splitFields');
     body.hidden = !el.checked;

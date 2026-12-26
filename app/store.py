@@ -120,7 +120,7 @@ def connect():
 
 
 def bootstrap():
-    from . import demo_views, seed
+    from . import assets, demo_views, seed
 
     path = Path(current_app.config["DATABASE"])
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -167,6 +167,9 @@ def bootstrap():
             if "tools" not in state and ("templates" in state or "servers" in state):
                 tools.initialize(state, demo=demo)
                 changed = True
+            if demo and "assets" not in state and "tasks" in state:
+                assets.initialize_demo(state)
+                changed = True
             if changed:
                 con.execute("UPDATE workspace SET data=? WHERE id=1", (encode(state),))
         if demo:
@@ -211,7 +214,7 @@ def import_legacy(folder):
     with transaction() as (_, existing):
         if any(
             existing.get(k)
-            for k in ("tasks", "templates", "tools", "servers", "events", "metrics")
+            for k in ("tasks", "templates", "tools", "assets", "servers", "events", "metrics")
         ):
             raise ValueError("导入已停止。请使用新的空工作区，不会覆盖已有数据。")
         existing.update(state)

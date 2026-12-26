@@ -370,7 +370,7 @@ function filterbar() {
         pick('status', '全部状态', [['true', '已启用'], ['false', '已停用']]);
       break;
     case 'templates':
-      placeholder = '搜索模板或任务 Key';
+      placeholder = '搜索任务工具或 Key';
       extra = pick('tool', '全部工具', toolList().map((t) => [t.key, t.name])) + pick('status', '全部状态', [
         ['true', '可使用'],
         ['false', '已停用'],
@@ -447,7 +447,7 @@ function contentOf(data) {
     case 'templates':
       return !data.length
         ? noItems()
-        : `<div class="tpls">${data.map((t) => `<article class="box"><div class="boxhead">${ident(t.name, '任务 Key · ' + t.key, toolByKey(t.key)?.kind === 'worker' ? 'cube' : /vid|video/i.test(t.key) ? 'film' : 'photo')}${templateStatus(t)}</div><p>${esc(t.description || '未填写描述')}</p><div class="btnrow">${detailBtn('template', t.id)}${canPage('quality') ? btn('qa-spec', '标准', '', 'link', t.key) : ''}${can('templates.write') ? btn('edittemplate', '编辑', 'edit', 'bare', t.id) : ''}${usableTemplate(t) && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'light', t.id) : ''}</div></article>`).join('')}</div>`;
+        : `<div class="tpls">${data.map((t) => `<article class="box"><div class="boxhead">${ident(t.name, '任务 Key · ' + t.key, toolByKey(t.key)?.kind === 'worker' ? 'cube' : /vid|video/i.test(t.key) ? 'film' : 'photo')}${templateStatus(t)}</div><p>${esc(t.description || '未填写描述')}</p><div class="btnrow">${detailBtn('template', t.id)}${canPage('quality') ? btn('qa-spec', '标准', '', 'link', t.key) : ''}${can('templates.write') ? btn('edittemplate', '编辑', 'edit', 'bare', t.id) : ''}${usableTemplate(t) && can('tasks.write') ? btn('newtask', '发起任务', 'plus', 'light', t.id) : ''}</div></article>`).join('')}</div>`;
   }
 }
 function updateResultPage() {
@@ -475,6 +475,7 @@ function pageResults() {
 }
 function listing() {
   if (page === 'tasks' || page === 'queue') return taskWorkspace();
+  if (page === 'assets') return assetLibrary();
   if (page === 'tools') return toolView();
   if (page === 'audit') return auditView();
   if (page === 'lab') return labView();
@@ -482,6 +483,7 @@ function listing() {
   if (page === 'quality') return qualityView();
   if (page === 'settings' || page === 'account') return settingsView();
   const notes = {
+    templates: '选择常用的执行参数发起任务。视频模板和人像请在资产库中管理。',
     alerts: '仅显示已授权模块的告警。确认后仍可查看，故障需单独处理。',
     events: '保留最近 2,000 条操作和执行记录。点开一条记录查看完整内容。',
   };

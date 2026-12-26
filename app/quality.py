@@ -80,6 +80,8 @@ def record(state, task, *, historical=False):
         backfill=None,
         simulated=bool(task.get("simulated")),
     )
+    if task.get("asset_ids"):
+        row["asset_ids"] = task["asset_ids"].copy()
     if status != "success":
         row.update(
             decision="error" if status == "failed" else "cancelled",
