@@ -34,7 +34,9 @@ Open `http://127.0.0.1:7311/`. New test workspaces use `ops_admin` as the admini
 
 ## Video templates and portraits
 
-Open the [asset library](GUIDE.md#资产库) to preview a clip or portrait, compare usage and execution success rates over the last seven days or all time, and inspect individual outputs and review decisions. Only started attempts explicitly linked to the asset count. Linking tracks usage. Workers still receive media through their configured input parameters.
+Select a video template and a portrait when you create a job. In a live workspace, the worker that claims it gets a protected download path for each file. You can inspect the resulting clip and review decision in the [asset library](GUIDE.md#资产库), alongside usage and execution success rates for the last seven days or all time.
+
+Try the [CPU picture-in-picture example](docs/WORKER-API.md#english-quick-reference) to verify both files reach the worker, or [map them to a ComfyUI workflow](WORKER.md#把视频模板和人像接到工作流). Local test mode uses virtual nodes and never sends files to a worker.
 
 <picture><img src="docs/screenshots/asset-library.png" alt="Video template preview, usage, execution success rate and review status for each attempt" width="100%"></picture>
 
@@ -95,10 +97,10 @@ Start with six roles and adjust permissions per member. A template designer can 
 ## Connect a tool running on your server
 
 1. Run `python3 run.py --mode live --env dev`. Open the [local development workspace](http://127.0.0.1:7312/), create an administrator and register a tool with a name, Key, worker type, default input and example output.
-2. Bind the tool to a node and issue a node token. Start the [CPU example](text_worker.py) or [ComfyUI worker](WORKER.md) using the [Worker API](docs/WORKER-API.md#english-quick-reference). Each worker keeps its executable mapping locally.
+2. Bind the tool to a node and issue a node token. Start the [text counter](text_worker.py), [CPU video worker](video_worker.py) or [ComfyUI worker](WORKER.md) using the [Worker API](docs/WORKER-API.md#english-quick-reference). Each worker keeps its executable mapping locally.
 3. Publish an [evaluation standard](docs/QUALITY.md), submit a job from the preset and use its ID to inspect the result. Search by Key to see related jobs.
 
-**Upgrading an existing workspace?** After the first tool registration or edit, new presets and jobs must use a registered, enabled Key. Check existing bindings first. Newly registered or adopted tools require explicit node bindings.
+**Upgrading an existing workspace?** Jobs created with tracking-only asset links cannot send those files to a worker. Copy the job and confirm the assets before submitting it again. After the first tool registration or edit, new presets and jobs must use a registered, enabled Key. Check existing bindings first. Newly registered or adopted tools require explicit node bindings.
 
 Local test mode keeps its own data. Live development, test, and production workspaces each have a separate database. The bundled Flask development server uses SQLite and listens on loopback. Keep it off the public internet. Use HTTPS between machines and keep `instance/` private.
 

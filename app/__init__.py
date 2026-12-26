@@ -203,7 +203,7 @@ def create_app(config=None):
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'"
         )
-        if request.endpoint == "asset_file":
+        if request.endpoint in {"asset_file", "worker_asset_file"}:
             resp.headers["Cross-Origin-Resource-Policy"] = "same-origin"
         if request.endpoint != "static":
             resp.headers["Cache-Control"] = "no-store"
@@ -211,7 +211,7 @@ def create_app(config=None):
 
     @app.before_request
     def check_origin():
-        if request.endpoint == "asset_file" or (
+        if request.endpoint in {"asset_file", "worker_asset_file"} or (
             request.method == "POST" and not request.path.startswith("/api/worker/")
         ):
             origin = request.headers.get("Origin")
@@ -495,6 +495,8 @@ def create_app(config=None):
                 return jsonify(ok=True, result=dispatch.update(s, data, actor, now))
             if action == "quality.review" and data.get("passed") is True:
                 record = ops._get(s["evaluations"], data.get("id"), "评测记录")
+                if record.get("asset_delivery"):
+                    access.require(user, "assets.read")
                 if record["key"] == "img2vid" and not media.has_pair(con, s, record):
                     raise ValueError("请先关联本轮输入原图和输出视频，核对后再判为合格")
             if action.startswith("quality."):

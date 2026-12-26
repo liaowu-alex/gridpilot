@@ -398,7 +398,7 @@ async function displayRecord(id, draft = {}) {
   const { result: r } = await api('evaluations/' + encodeURIComponent(id));
   const { result: media, comparison } =
     r.execution === 'success' ? await api(mediaPath(id)) : { result: {} };
-  const board = (r.key === 'img2vid' && r.execution === 'success') || media.input || media.output;
+  const board = (r.key === 'img2vid' && r.execution === 'success') || media.input || media.template_video || media.output;
   if (request !== qFetch) return;
   if (comparison) {
     const { result: peer } = await api('evaluations/' + encodeURIComponent(comparison.id));

@@ -248,6 +248,7 @@ def project(row, kind, rights):
     visible.pop("legacy", None)
     if "assets.read" not in rights:
         visible.pop("asset_ids", None)
+        visible.pop("asset_delivery", None)
     if kind in ("task", "quality") and "servers.read" not in rights:
         visible["server"] = None
     if kind == "task":
@@ -287,13 +288,29 @@ def snapshot(state, rights, now=None):
             for key, ack in state.get("acks", {}).items()
             if _ALERT_SOURCES.get(key.partition(":")[0]) in rights
         }
+    visible_tools = tools.visible(state, rights)
+    contracts = {}
+    if "tasks.write" in rights and "assets.read" in rights:
+        visible_keys = {t["key"] for t in visible_tools}
+        for node in state["servers"]:
+            if not node["online"] or not node["enabled"]:
+                continue
+            for cap in node["capabilities"]:
+                key = cap["name"]
+                if key not in visible_keys or key not in (node.get("reported_keys") or []):
+                    continue
+                modes = contracts.setdefault(key, [])
+                roles = sorted(node.get("asset_inputs", {}).get(key, ()))
+                if roles not in modes:
+                    modes.append(roles)
     return {
         **dispatch.projected(state, rights, now),
+        "asset_modes": contracts,
         "assets": assets.snapshot(state, now) if "assets.read" in rights else [],
         "servers": rows("servers", "server"),
         "tasks": rows("tasks", "task"),
         "templates": rows("templates", "template"),
-        "tools": tools.visible(state, rights),
+        "tools": visible_tools,
         "tools_managed": "tools.read" in rights and tools.managed(state),
         "metrics": metrics,
         "acks": acks,

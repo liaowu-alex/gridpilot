@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 TIERS = ("P1", "P2", "P3")
 DEFAULT_PRODUCT = "default"
+LEGACY_ASSETS = "历史任务仅记录素材，请复制为新任务确认下发"
 _DEFAULT = {
     "products": [{"id": DEFAULT_PRODUCT, "name": "通用任务", "tier": "P2"}],
     "weights": {"P1": 5, "P2": 3, "P3": 2},
@@ -138,14 +139,24 @@ def _capabilities(nodes, explicit):
                 caps = {k: weight for k, weight in caps.items() if k in available}
             else:
                 caps = dict.fromkeys(available - explicit, 0)
-        by_node[node["id"]] = caps, wildcard
-        any_type |= wildcard
+        # The same Key may accept different asset combinations on different
+        # nodes. Index them separately so a preview can't combine two nodes'
+        # grants and file support into one route that doesn't actually exist.
+        inputs = node.get("asset_inputs", {})
+        routes = {}
         for key, weight in caps.items():
-            best[key] = max(weight, best.get(key, 0))
+            roles = tuple(sorted(inputs.get(key, ())))
+            if roles and (not node["capabilities"] or reported is None):
+                continue  # Never trust a wildcard for delivery of asset bytes.
+            routes[key, roles] = weight
+        by_node[node["id"]] = routes, wildcard
+        any_type |= wildcard
+        for route, weight in routes.items():
+            best[route] = max(weight, best.get(route, 0))
     return by_node, best, any_type
 
 
-def _match(task, explicit, by_node, best, any_type):
+def _match(task, explicit, roles, by_node, best, any_type):
     if task.get("held"):
         return 0, "已暂停派发，恢复后重新计时"
     if not by_node:
@@ -154,12 +165,15 @@ def _match(task, explicit, by_node, best, any_type):
         if task["server"] not in by_node:
             return 0, "指定节点不在当前可用范围内"
         best, any_type = by_node[task["server"]]
-    if task["key"] not in best:
+    route = (task["key"], roles)
+    if route not in best:
+        if roles:
+            return 0, "等待已绑定任务 Key 且支持所选素材组合的节点"
         if task["key"] in explicit:
             return 0, "暂无可用节点同时绑定并支持此任务 Key"
         if not any_type:
             return 0, "可用节点不支持该任务类型"
-    return best.get(task["key"], 0), ""
+    return best.get(route, 0), ""
 
 
 @dataclass(slots=True)
@@ -216,13 +230,30 @@ class _Entry:
 
 def _entries(state, node, now, policy, products):
     explicit = {t["key"] for t in state.get("tools", []) if not t.get("legacy")}
-    caps = _capabilities([node] if node is not None else state["servers"], explicit)
+    nodes = [node] if node is not None else state["servers"]
+    caps = _capabilities(nodes, explicit)
+    demo_caps = None
+    enabled = {a["id"]: a["kind"] for a in state.get("assets", ()) if a["enabled"]}
     # 新任务插入列表头；同秒入队时，较早提交者在倒序遍历时先出现。
     for serial, task in enumerate(reversed(state["tasks"])):
         if task["status"] != "queued":
             continue
         ident = task.get("product", DEFAULT_PRODUCT)
-        preference, blocked = _match(task, explicit, *caps)
+        ids = task.get("asset_ids", [])
+        if not ids:
+            preference, blocked = _match(task, explicit, (), *caps)
+        elif task.get("_virtual") and task.get("simulated"):
+            # Virtual workers never receive a download manifest.
+            if demo_caps is None:
+                demo_caps = _capabilities([n for n in nodes if n.get("simulated")], explicit)
+            preference, blocked = _match(task, explicit, (), *demo_caps)
+        elif task.get("asset_delivery") is not True or task.get("simulated"):
+            preference, blocked = 0, LEGACY_ASSETS
+        elif any(ident not in enabled for ident in ids):
+            preference, blocked = 0, "所选素材已停用或不存在"
+        else:
+            roles = tuple(sorted(enabled[asset] for asset in ids))
+            preference, blocked = _match(task, explicit, roles, *caps)
         if ident not in products:
             blocked = "产品未配置，请检查调度策略"
         entered = task.get("queued_at", task["created"])

@@ -38,6 +38,39 @@ python3 worker.py --config ~/gridpilot-node/config.json --check
 - 可绑定的文本输入有 `text`、`text_g`、`text_l`、`prompt`、`positive`、`negative`，每项最多 8192 字符。整数输入有 `seed` 和 `noise_seed`（无符号 64 位）、`steps`（1–150）、`width` 和 `height`（64–4096）。`cfg` 允许 0–50，`denoise` 允许 0–1。具体节点和显存可能要求更小的范围。
 - 只允许管理员审查过的本地工作流和插件。请只把文本绑定到处理提示词的输入，避免会将文本解释为命令、文件路径或网址的插件。将模型、输出路径和显存敏感参数固定在本机工作流里，配置目录仅允许管理员修改。
 
+### 把视频模板和人像接到工作流
+
+如果创建任务时要选视频模板和人像，请先让本机工作流用两份测试文件成功生成一次成片，再导出 API JSON。下面的配置假设节点 `3` 是 `LoadVideo`，节点 `10` 是 `LoadImage`，节点 `6` 接收提示词。将文件名和节点编号换成本机的实际值。将此条目放进 `config.json` 的 `workflows` 对象。
+
+```json
+{
+  "video.portrait": {
+    "file": "portrait-video.json",
+    "asset_bindings": {
+      "video": ["3", "file"],
+      "portrait": ["10", "image"]
+    },
+    "bindings": {"prompt": ["6", "text"]},
+    "required": ["prompt"]
+  }
+}
+```
+
+1. **检查节点字段**。视频支持 `LoadVideo.file`、`LoadVideo.video` 或 `VHS_LoadVideo.video`，人像支持 `LoadImage.image`。相应的 `inputs` 字段须已有字符串值。工作流只使用一种素材时仅声明这一种。每个已声明的类型都必填。
+2. **登记工具**。按第 2 步注册并绑定 `video.portrait`。执行端从 `asset_bindings` 生成素材声明，随心跳和领取请求一起发送。管理台会检查同一台节点的工具绑定和所需素材类型。
+3. **设置临时文件和成片目录**。把以下变量加到第 3 步命令的括号内，在运行 `python3 worker.py` 前导出。输入目录必须是执行端可写、与本机 ComfyUI 共用的绝对路径，请使用真实目录并避免软链接。建议让两个进程以同一操作系统账号运行，确保 ComfyUI 能读取执行端创建的私有文件。示例中的 `11` 应替换为保存成片的节点 ID。
+
+```sh
+export GCBD_INPUT_DIR="$HOME/ComfyUI/input"
+export GCBD_OUTPUT_DIR="$HOME/ComfyUI/output"
+export GCBD_MEDIA_OUTPUT_NODE=11
+```
+
+4. **发起任务**。在真实开发工作区选择 `video.portrait`，分别选择视频模板和人像，输入参数可填 `{"prompt":"保持镜头平稳"}`。不要在参数里附加网址或文件名。两份素材都可用后，执行端才向本机工作流提交本轮生成的临时文件名。每次执行独立存放，处理退出时清理本轮临时文件。
+5. **查看输出**。按任务 ID 和轮次打开评测。已启用成片回传时，执行端会尝试上传符合条件的输出。素材任务的评测通过资产库引用原件，不会重复上传。对照人像和模板需同时拥有评测与资产查看权限。执行端异常退出后，请检查临时目录和本机执行历史，确认没有待处理任务再清理残留。
+
+下载接口和不依赖模型的 CPU 合成示例见[执行端协议](docs/WORKER-API.md#按任务领取视频和人像)。输入映射测试只能验证取材与提交，模型效果需在配置好模型的本机另测。
+
 ## 2. 在管理台添加节点
 
 按[项目说明](GUIDE.md#选择环境)安装管理台依赖。初次接入可运行 `python3 run.py --env dev`，打开[开发环境](http://127.0.0.1:7312/)。在空库先创建管理员，以后用用户名或邮箱和密码登录。
@@ -92,8 +125,9 @@ python3 worker.py --config ~/gridpilot-node/config.json --check
 
 | 操作 | 请求和结果 |
 | --- | --- |
-| `POST /api/worker/heartbeat` | 上报在线状态，可带 `cpu`、`memory`、`usage`。节点离线时先发心跳。 |
-| `POST /api/worker/claim` | 仅发送 `id`。成功时 `result` 为领取的执行项，无匹配任务、节点维护或满载时为空对象。 |
+| `POST /api/worker/heartbeat` | 上报在线状态与 `keys`。有素材映射时同时上报 `asset_inputs`。可带 `cpu`、`memory`、`usage`。节点离线时先发心跳。 |
+| `POST /api/worker/claim` | 发送 `id`、`keys` 和与本轮心跳一致的素材声明。成功时 `result` 为领取的执行项，无匹配任务、节点维护或满载时为空对象。 |
+| `GET /api/worker/assets/<task>/<attempt>/<kind>` | 按领取结果中的相对路径向管理台取本轮的 `video` 或 `portrait` 原文件。令牌仅放在请求头。 |
 | `POST /api/worker/report` | 另带 `task`、`attempt`、`status`、`progress`，可带 `message`、`output`。状态取 `running`、`success` 或 `failed`，进度为 0 到 100 的整数且不能倒退。 |
 
 管理台成员可在已登录的当前环境用 `GET /api/tasks/<编号>` 查看主任务的 `child_ids` 或子任务详情。该接口要求任务查看权限，节点令牌只用于执行端接口。
@@ -137,7 +171,7 @@ export GCBD_OUTPUT_DIR="$HOME/ComfyUI/output"
 export GCBD_MEDIA_OUTPUT_NODE=11
 ```
 
-- 原图从受信任的本机工作流 `LoadImage.inputs.image` 获取。任务参数不能改写这个字段。执行端在提交前读取，任务运行期间请勿改变源文件。
+- 未使用资产库的任务，原图从受信任的本机工作流 `LoadImage.inputs.image` 获取。任务参数不能改写这个字段。执行端在提交前读取，任务运行期间请勿改变源文件。使用资产库时，即使设置了 `GCBD_MEDIA_INPUT_NODE`，也不会自动回传输入原件。
 - 产出只从选定节点本轮成功历史的 `type=output` 项中选择，且必须已经出现在上报的 `files` 中。候选缺失或超过一份时不猜测文件。图生视频的产出仅支持 MP4 和 WebM，其他工具也可上传 PNG、JPEG 和 WebP 图片。原图仅接受这三类图片。
 - 目录使用 Linux 或 macOS 本机受控的专用绝对路径。每个文件引用限相对路径，最多 16 层，拒绝上级路径、链接、特殊文件和超限文件。管理台不会按上报的文件名读取本机路径。
 - 先上报任务成功，再向 `POST /api/worker/media/input` 或 `POST /api/worker/media/output` 单次发送 multipart 表单，字段为节点 `id`、任务 `task`、正整数轮次 `attempt` 和文件 `file`。沿用节点凭据。管理台会核对节点、已完成轮次、文件名、大小、声明类型和文件结构。浏览器实际解码情况仍需复核人检查。
@@ -166,6 +200,7 @@ export GCBD_MEDIA_OUTPUT_NODE=11
 
 ```sh
 python3 -B -m unittest discover -s tests -p 'test_worker.py' -v
+python3 -B -m unittest discover -s tests -p 'test_worker_assets.py' -v
 # 媒体接口测试另需安装管理台的 Flask 依赖
 python3 -B -m unittest discover -s tests -p 'test_media*.py' -v
 ```

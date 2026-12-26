@@ -182,9 +182,10 @@ function newTask(tid, copy = null, kind = 'task', parentId = '', tool = null, as
 }
 function available() {
   const form = $('#popup').elements;
+  deliveryHint(form.key.value, form.server.value);
   const key = form.key.value,
     nodes = matchNodes(key).filter(
-      (n) => n.online && (!form.server.value || form.server.value === n.id),
+      (n) => n.online && matchesSelection(n, key) && (!form.server.value || form.server.value === n.id),
     );
   const free = nodes.reduce((n, s) => n + s.slots - slots(s), 0);
   if ($('#newStandard') && canPage('quality')) {

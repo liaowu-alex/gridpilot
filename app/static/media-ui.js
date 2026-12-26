@@ -6,7 +6,8 @@ const mediaPath = (id) => 'evaluations/' + encodeURIComponent(id) + '/media';
 function mediaSide(r, side, item) {
   const input = side === 'input';
   const video = item ? item.mime.startsWith('video/') : !input && r.key === 'img2vid';
-  const label = input ? '输入原图' : video ? '输出视频' : item ? '输出图片' : '输出产物';
+  const label = side === 'template_video' ? '视频模板' : input && item?.source === 'asset' ? '输入人像' :
+    input ? '输入原图' : video ? '输出视频' : item ? '输出图片' : '输出产物';
   const accept = input
     ? 'image/jpeg,image/png,image/webp'
     : r.key === 'img2vid'
@@ -15,7 +16,7 @@ function mediaSide(r, side, item) {
   let contents,
     source = '';
   if (item) {
-    source = { demo: '测试素材', worker: '节点回传', upload: '手动关联' }[item.source];
+    source = { demo: '测试素材', worker: '节点回传', upload: '手动关联', asset: '资产库' }[item.source];
     const size =
       item.size >= 1048576
         ? (item.size / 1048576).toFixed(2) + ' MiB'
@@ -47,9 +48,11 @@ function mediaBoard(r, s, media, fields) {
       ? '测试任务 · 附件与预置测量值分开显示'
       : qToolName(r.key);
   const locked = r.key === 'img2vid' && (!media.input || !media.output);
+  const sourceVideo = media.template_video ? mediaSide(r, 'template_video', media.template_video) : '';
+  const still = !sourceVideo || media.input || r.key === 'img2vid' ? mediaSide(r, 'input', media.input) : '';
   return `<div class="ev-heading"><div><strong>${esc(sample ? '晨谷热气球' : r.name)}</strong>${qMediaIdentity(r)}</div>${qTag(r)}</div>
  <div class="ev-hint">${esc(hint)}</div>
- <div class="ev-pair">${mediaSide(r, 'input', media.input)}${mediaSide(r, 'output', media.output)}</div>
+ <div class="ev-pair${sourceVideo && still ? ' ev-triple' : ''}">${sourceVideo}${still}${mediaSide(r, 'output', media.output)}</div>
  ${s?.manual ? `<div class="ev-standard"><b>${ico('quality', 17)}复核标准 · v${s.version}</b><span>${esc(s.manual)}</span></div>` : ''}
  ${locked && fields ? warning('原图和视频尚未齐全。可填写退回理由，补齐并核对后才能判为合格。') : ''}
  ${fields}

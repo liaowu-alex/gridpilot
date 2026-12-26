@@ -1,4 +1,4 @@
-"""Workspace assets. Links track usage, never grant workers access to files."""
+"""Workspace assets and attempt-scoped delivery to the assigned worker."""
 
 import json
 import time
@@ -71,6 +71,50 @@ def references(state, ids):
             raise ValueError("每种资产只能选择一份")
         kinds.add(row["kind"])
     return ids.copy()
+
+
+def linked(state, record):
+    """Resolve the immutable selection by role, never by order or filename."""
+    ids = set(record.get("asset_ids", ()))
+    return {
+        a["kind"]: a for a in state.get("assets", ()) if a["id"] in ids
+    }
+
+
+def worker_result(state, task):
+    """Build transient links. Never write them into task inputs or history."""
+    result = task.copy()
+    ids = result.pop("asset_ids", [])
+    deliver = result.pop("asset_delivery", False)
+    if not ids or task.get("simulated"):
+        return result
+    selected = linked(state, task)
+    if not deliver or len(selected) != len(ids) or not all(a["enabled"] for a in selected.values()):
+        raise ValueError("素材不可用，请重新确认任务输入")
+    result["assets"] = {
+        kind: {
+            "id": a["id"], "mime": a["mime"], "size": a["size"],
+            "url": f"/api/worker/assets/{task['id']}/{task['attempt']}/{kind}",
+        }
+        for kind, a in selected.items()
+    }
+    return result
+
+
+def _stored_file(con, ident):
+    info = con.execute(
+        "SELECT mime, length(data) AS size FROM asset_files WHERE id=?", (ident,)
+    ).fetchone()
+    if not info:
+        return jsonify(ok=False, error="未找到资产文件"), 404
+
+    def read(start, end):
+        return con.execute(
+            "SELECT substr(data, ?, ?) FROM asset_files WHERE id=?",
+            (start + 1, end - start, ident),
+        ).fetchone()[0]
+
+    return media.serve_range(info, read)
 
 
 def snapshot(state, now):
@@ -180,16 +224,41 @@ def register(app, account):
                 info = media.demo_info("output")
                 if info and any(a["id"] == ident for a in state.get("assets", [])):
                     return media._serve(con, None, "output", info)
-            info = con.execute(
-                "SELECT mime, length(data) AS size FROM asset_files WHERE id=?", (ident,)
+            return _stored_file(con, ident)
+
+    @app.get("/api/worker/assets/<tid>/<int:attempt>/<kind>")
+    def worker_asset_file(tid, attempt, kind):
+        from . import digest, time as clock
+        from .access import AccessDenied
+
+        auth = request.headers.get("Authorization", "")
+        denied = AccessDenied("当前节点没有本轮素材的读取权限")
+        if demo or not auth.startswith("Bearer ") or kind not in KINDS:
+            raise denied
+        with closing(store.connect()) as con:
+            # Credential, assignment, selection and bytes come from one snapshot.
+            con.execute("BEGIN")
+            server = con.execute(
+                "SELECT server FROM workers WHERE digest=?", (digest(auth[7:]),)
             ).fetchone()
-            if not info:
-                return jsonify(ok=False, error="未找到资产文件"), 404
-
-            def read(start, end):
-                return con.execute(
-                    "SELECT substr(data, ?, ?) FROM asset_files WHERE id=?",
-                    (start + 1, end - start, ident),
-                ).fetchone()[0]
-
-            return media.serve_range(info, read)
+            if not server:
+                raise denied
+            state = json.loads(con.execute("SELECT data FROM workspace WHERE id=1").fetchone()[0])
+            node = next((n for n in state["servers"] if n["id"] == server[0]), None)
+            task = next((t for t in state["tasks"] if t["id"] == tid), None)
+            if (
+                not node or not node["enabled"] or not node["online"]
+                or node.get("heartbeat") is None or int(clock.time()) - node["heartbeat"] >= 90
+                or not task or task["status"] != "running" or task.get("simulated")
+                or not task.get("asset_delivery") or task["attempt"] != attempt
+                or task["server"] != server[0]
+                or not any(cap["name"] == task["key"] for cap in node["capabilities"])
+            ):
+                raise denied
+            selected = linked(state, task)
+            if (
+                kind not in selected or not selected[kind]["enabled"]
+                or set(node.get("asset_inputs", {}).get(task["key"], ())) != selected.keys()
+            ):
+                raise denied
+            return _stored_file(con, selected[kind]["id"])

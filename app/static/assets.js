@@ -21,20 +21,82 @@ const assetRevision = (s) =>
 function taskAssets(source, asset) {
   if (!can('assets.read')) return '';
   const ids = asset ? [asset.id] : source.asset_ids || [];
+  if (!(S.assets || []).some((a) => a.enabled)) return '<div id="deliveryHint" role="status"></div>';
   const lists = Object.entries(assetNames)
     .map(([kind, name]) => {
       const choices = assetsFor(kind).filter((a) => a.enabled);
-      if (!choices.length) return '';
+      const empty = choices.length ? '不使用' : '暂无可用素材';
       const chosen = choices.find((a) => ids.includes(a.id));
       return field(
         name,
-        `<select data-task-asset="${kind}">${options([['', '不关联'], ...choices.map((a) => [a.id, a.name])], chosen?.id || '')}</select>`,
+        `<select data-task-asset="${kind}" ${choices.length ? '' : 'disabled'}>${options([['', empty], ...choices.map((a) => [a.id, a.name + ' · ' + a.id.slice(-6)])], chosen?.id || '')}</select>`,
       );
     })
     .filter(Boolean);
   if (!lists.length) return '';
-  return `<div class="asset-pick"><div class="${lists.length === 2 ? 'pair' : ''}">${lists.join('')}</div>
-    <small>用于追踪调用量和生成结果。执行端仍按下方输入参数取用素材。</small></div>`;
+  return `<div class="asset-pick"><div class="pair">${lists.join('')}</div>
+    <div id="assetSelection"></div><div id="deliveryHint" role="status"></div></div>`;
+}
+
+function assetRoleLabel(roles) {
+  return (
+    ['video', 'portrait']
+      .filter((k) => roles.includes(k))
+      .map((k) => assetNames[k])
+      .join(' + ') || '无需素材'
+  );
+}
+
+function deliveryHint(key, server) {
+  const hint = $('#deliveryHint');
+  if (!hint) return;
+  const selected = (selectedAssets().asset_ids || []).map(assetById).filter(Boolean);
+  const preview = $('#assetSelection');
+  const signature = selected.map((a) => a.id).join(',');
+  if (preview && preview.dataset.selected !== signature) {
+    preview.dataset.selected = signature;
+    preview.innerHTML = selected
+      .map((a) => {
+        const thumb =
+          a.kind === 'video'
+            ? `<video muted playsinline preload="metadata" src="${esc(a.url)}#t=0.01"></video>`
+            : `<img alt="" src="${esc(a.url)}">`;
+        return `<div class="delivery-source"><span class="asset-thumb">${thumb}</span>
+        <div><b>${esc(a.name)}</b><small>${assetNames[a.kind]} · ${assetSize(a.size)}</small></div></div>`;
+      })
+      .join('');
+  }
+  const mode = selected
+    .map((a) => a.kind)
+    .sort()
+    .join(',');
+  const pinned = server && S.servers.find((n) => n.id === server && n.online);
+  const modes = pinned
+    ? [nodeRoles(pinned, key)]
+    : Object.hasOwn(S.asset_modes || {}, key)
+      ? S.asset_modes[key]
+      : [];
+  const mismatch = !demo && key && modes.length && !modes.some((m) => m.join(',') === mode);
+  hint.classList.toggle('delivery-missing', !!mismatch);
+  if (demo) hint.textContent = selected.length ? '测试模式只记录选择，不向真实节点发送文件。' : '';
+  else if (mismatch)
+    hint.textContent =
+      '当前节点支持「' +
+      modes.map(assetRoleLabel).join('」或「') +
+      '」。请调整选择，否则任务会等待匹配的节点。';
+  else if (selected.length)
+    hint.textContent =
+      '领取任务的节点将自动读取所选素材，无需在 JSON 中填写链接。成片对有评测权限的成员可见。';
+  else hint.textContent = '';
+}
+
+const nodeRoles = (node, key) => (Object.hasOwn(node.asset_inputs || {}, key) ? node.asset_inputs[key] : []);
+
+function matchesSelection(node, key) {
+  if (demo || !$('#deliveryHint')) return true;
+  const roles = (selectedAssets().asset_ids || []).map((id) => assetById(id)?.kind).sort();
+  if (roles.length && !node.capabilities.some((c) => c.name === key)) return false;
+  return roles.join(',') === nodeRoles(node, key).join(',');
 }
 function selectedAssets() {
   if (!can('assets.read')) return {};
@@ -135,7 +197,7 @@ function assetPanel() {
   const n = assetCounts(a);
   const act =
     (can('assets.write') ? btn('asset-edit', '编辑', 'edit', '', a.id) : '') +
-    (a.enabled && can('tasks.write') ? btn('asset-task', '关联新任务', 'plus', 'light', a.id) : '');
+    (a.enabled && can('tasks.write') ? btn('asset-task', '用此素材新建任务', 'plus', 'light', a.id) : '');
   return `<div class="box asset-overview"><div class="asset-title">
     <div><h2>${esc(a.name)}</h2>${a.enabled ? chip('启用', 'green') : chip('停用')}</div>
     <div>${act}</div></div>
@@ -251,8 +313,8 @@ function editAsset(asset) {
     return edit(
       '编辑' + title,
       meta +
-        checkBox('enabled', '允许关联新任务', asset.enabled) +
-        warning('停用后保留已有结果和关联记录。如需更换文件，请添加新资产。'),
+        checkBox('enabled', '允许新任务使用', asset.enabled) +
+        warning('停用后保留历史结果，未下载的任务将无法获取此文件。更换文件请添加新资产。'),
       'asset.update',
       (d) => ({ ...d, id: asset.id, enabled: !!d.enabled }),
       '保存修改',
@@ -268,7 +330,9 @@ function editAsset(asset) {
     ) +
       '<div id="assetFilePreview"></div>' +
       meta +
-      warning('请仅上传有使用授权的内容。当前环境内具有资产查看权限的成员可以查看原文件。') +
+      warning(
+        '请仅上传有使用授权的内容。当前环境内有资产查看权限的成员可查看原文件。在真实任务中选择此素材后，领取任务的执行节点可下载原件。',
+      ) +
       reasonField(true),
     btn('close', '取消') + submit('添加资产'),
     true,

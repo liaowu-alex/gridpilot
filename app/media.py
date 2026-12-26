@@ -76,8 +76,16 @@ def _metadata(con, record, side):
     return dict(row) if row else None
 
 
+def _source_asset(state, record, kind):
+    if not record.get("asset_delivery"):
+        return None
+    from .assets import linked
+
+    return linked(state, record).get(kind)
+
+
 def has_pair(con, s, record):
-    original = _metadata(con, record, "input")
+    original = _source_asset(s, record, "portrait") or _metadata(con, record, "input")
     result = _metadata(con, record, "output")
     return bool(
         original
@@ -298,6 +306,8 @@ def _save(con, state, record, side, upload, source, actor):
     name, mime, data = upload
     if record["execution"] != "success" or record.get("review"):
         raise ValueError("仅能为执行成功且尚未人工复核的记录添加素材")
+    if side == "input" and _source_asset(state, record, "portrait"):
+        raise ValueError("输入人像已从本轮资产读取，不允许替换")
     if _sample(record) or _metadata(con, record, side):
         raise ValueError("该轮素材已经绑定，请刷新后查看")
     if (
@@ -330,12 +340,25 @@ def register(app, account, AccessDenied):
     @app.get("/api/evaluations/<record_id>/media")
     def media_list(record_id):
         with store.transaction() as (con, state):
-            if not account(con, demo, "quality.read"):
+            user = account(con, demo, "quality.read")
+            if not user:
                 return jsonify(ok=False, error="请重新登录"), 401
             row = ops._get(state.get("evaluations", []), record_id, "评测记录")
             result = {
                 side: _public(row, side, _metadata(con, row, side)) for side in SIDES
             }
+            if row.get("asset_delivery"):
+                # Reference the permission-checked original. Don't duplicate private
+                # inputs in the less restrictive evaluation media store.
+                if "assets.read" in user["permissions"]:
+                    for kind, side in (("portrait", "input"), ("video", "template_video")):
+                        asset = _source_asset(state, row, kind)
+                        if asset:
+                            result[side] = dict(
+                                name=asset["name"], mime=asset["mime"], size=asset["size"],
+                                source="asset", url=asset["url"],
+                            )
+                return jsonify(ok=True, result=result, comparison=None)
             return jsonify(ok=True, result=result, comparison=_comparison(con, state, row, result))
 
     @app.route("/api/evaluations/<record_id>/media/<side>", methods=["GET", "POST"])

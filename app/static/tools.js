@@ -176,7 +176,7 @@ function toolDetails(t) {
     ${
       nodes
         ? `<div class="tool-subhead"><b>绑定服务器 · ${nodes.length}</b>${can('servers.write') ? btn('tool-bind', '绑定服务器', 'plus', 'link', t.id) : ''}</div>
-      ${nodes.map((n) => `<button class="result" type="button" data-act="server" data-id="${esc(n.id)}">${ident(n.name, '权重 ' + n.capabilities.find((c) => c.name === t.key).priority, 'server')}${reportedStatus(n, t.key)}</button>`).join('') || '<small>暂无明确绑定的服务器</small>'}
+      ${nodes.map((n) => `<button class="result" type="button" data-act="server" data-id="${esc(n.id)}">${ident(n.name, '权重 ' + n.capabilities.find((c) => c.name === t.key).priority + (nodeRoles(n,t.key).length ? ' · ' + assetRoleLabel(nodeRoles(n,t.key)) : ''), 'server')}${reportedStatus(n, t.key)}</button>`).join('') || '<small>暂无明确绑定的服务器</small>'}
       <p class="hint">${t.legacy ? '此 Key 沿用原有派发规则，未限制类型的节点也能领取。' : '只有明确绑定此 Key 的节点才能领取。'} 未上报工具的执行端按节点配置匹配。</p>`
         : ''
     }
@@ -360,6 +360,6 @@ function nodeTools(n) {
     <h4>执行端上报的 Key</h4>${
       !Array.isArray(n.reported_keys)
         ? '<small>尚未上报，按节点配置匹配</small>'
-        : n.reported_keys.map(pill).join('') || '<small>当前没有可执行的工具</small>'
+        : n.reported_keys.map(k => pill(k + (nodeRoles(n,k).length ? ' · ' + assetRoleLabel(nodeRoles(n,k)) : ''))).join('') || '<small>当前没有可执行的工具</small>'
     }`;
 }

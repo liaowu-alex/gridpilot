@@ -217,6 +217,7 @@ def _resource(state, kind, verb, data, actor, now):
                 if running:
                     raise ValueError("节点执行中，暂时无法更换地址")
                 proposed.pop("reported_keys", None)
+                proposed.pop("asset_inputs", None)
                 proposed.update(
                     online=False, heartbeat=None, usage=None, cpu=None, memory=None
                 )
@@ -325,6 +326,9 @@ def _build_task(state, data, actor, now, ident, parent_id):
     }
     if "asset_ids" in data:
         task["asset_ids"] = assets.references(state, data["asset_ids"])
+        if task["asset_ids"]:
+            # Old links were for reporting only. Never upgrade those in place.
+            task["asset_delivery"] = True
     return task
 
 
@@ -406,6 +410,8 @@ def _task_change(state, verb, task, data, now):
         if task.get("asset_ids"):
             from . import assets
 
+            if task.get("asset_delivery") is not True and not task.get("simulated"):
+                raise ValueError(scheduler.LEGACY_ASSETS)
             assets.references(state, task["asset_ids"])
         tool = tools.find(state, task["key"])
         if tool and not tool["enabled"]:
@@ -504,6 +510,24 @@ def _change_tasks(state, verb, data, actor, now):
     return {"count": len(ids), "ids": ids} if batch else by_id[ids[0]]
 
 
+def _asset_inputs(data, keys):
+    """Normalize required file roles per locally advertised tool."""
+    declarations = data.get("asset_inputs", {})
+    if not isinstance(declarations, dict) or not declarations.keys() <= set(keys or []):
+        raise ValueError("asset_inputs 只能声明本次上报的任务 Key")
+    result = {}
+    for key, roles in declarations.items():
+        if (
+            not isinstance(roles, list)
+            or not 1 <= len(roles) <= 2
+            or any(role not in ("video", "portrait") for role in roles)
+            or len(roles) != len(set(roles))
+        ):
+            raise ValueError("每个任务 Key 的素材类型应为不重复的 video、portrait 列表")
+        result[key] = sorted(roles)
+    return result
+
+
 def _worker(state, verb, data, actor, now):
     node = _get(state["servers"], data.get("id"), "节点")
     keys = None
@@ -518,7 +542,8 @@ def _worker(state, verb, data, actor, now):
             raise ValueError("执行端的任务 Key 应为不重复的列表，最多 256 项")
     if verb == "heartbeat":
         metrics = {"cpu", "memory", "usage"}
-        _fields(data, metrics | {"id", "keys"})
+        _fields(data, metrics | {"id", "keys", "asset_inputs"})
+        inputs = _asset_inputs(data, keys)
         update = {
             k: _number(data[k], "使用率", 0, 100) if data[k] is not None else None
             for k in metrics
@@ -530,13 +555,18 @@ def _worker(state, verb, data, actor, now):
             node.pop("reported_keys", None)  # Older workers only report metrics.
         else:
             node["reported_keys"] = sorted(keys)
+        if inputs:
+            node["asset_inputs"] = inputs
+        else:
+            node.pop("asset_inputs", None)
         node.update(update, online=True, heartbeat=now)
         return node
 
     if not node["online"]:
         raise ValueError("节点已离线，请先上报心跳")
     if verb == "claim":
-        _fields(data, {"id", "keys"})
+        _fields(data, {"id", "keys", "asset_inputs"})
+        inputs = _asset_inputs(data, keys)
         if not node["enabled"]:
             return {}
         running = sum(
@@ -546,8 +576,15 @@ def _worker(state, verb, data, actor, now):
         if running >= node["slots"]:
             return {}
         # A caller can further narrow its own claim, never update node grants.
-        if keys is not None:
-            available = set(keys).intersection(node.get("reported_keys", keys))
+        advertised = node.get("asset_inputs", {})
+        if keys is not None or advertised:
+            # A stale process must not grab a linked job, or accidentally run
+            # an unlinked one using its workflow's preconfigured local files.
+            reported = node.get("reported_keys", keys or [])
+            available = set(reported)
+            if keys is not None:
+                available.intersection_update(keys)
+            available = {key for key in available if inputs.get(key) == advertised.get(key)}
             node = node | {"reported_keys": available}
         task = scheduler.pick(state, node, now)
         if task is None:
@@ -669,8 +706,13 @@ def apply(state, action, data, actor, now):
         return _change_tasks(state, verb, data, actor, now)
     if kind == "worker" and verb in ("heartbeat", "claim", "report"):
         result = _worker(state, verb, data, actor, now)
+        if verb == "claim" and result.get("asset_ids") and not result.get("simulated"):
+            from . import assets
+
+            return assets.worker_result(state, result)
         if "asset_ids" in result:
             result = result.copy()
             del result["asset_ids"]
+            result.pop("asset_delivery", None)
         return result
     raise ValueError("未知操作")

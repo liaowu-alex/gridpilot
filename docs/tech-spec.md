@@ -41,12 +41,12 @@ specification: []
 | 运维员 `ops` | `servers.write`、`tools.write`、`tasks.read`、`alerts.ack` | 查看和管理 |
 | 观察员 `viewer` | `tasks.read`、`templates.read`、`quality.read`、`lab.read` | 无 |
 
-执行端独立使用节点凭据，只能领取匹配任务并上报所属任务与轮次。成员权限不授予执行端身份。
+执行端独立使用节点凭据，仅可领取匹配任务、读取自己正在执行的任务素材，并按所属任务和轮次上报。成员权限不授予执行端身份。
 
 | 相接 | 同步通道与数据 |
 |---|---|
 | 浏览器 ↔ Flask | API-001 元数据、API-002 文件与范围读取、API-003 复核、API-004 运行、API-005 历史、API-006 环境、API-007 任务、API-008 调度、API-009 工具、API-010 资产 |
-| 执行端 → Flask | FLOW-002 心跳、领取和上报，可选的 API-002 节点推送，独立校验节点凭据 |
+| 执行端 → Flask | FLOW-002 心跳、领取和上报，API-011 取用素材及可选的 API-002 节点推送，独立校验节点凭据 |
 | Flask ↔ SQLite | 各环境分别保存账号、节点、工作区快照、变更记录、评测、媒体及回归报告 |
 | Flask 或 CLI → FLOW-001 | 本地传入数据集和观测，返回逐例报告，示例读取随包说明和路由表 |
 
@@ -57,8 +57,8 @@ specification: []
 | 项 | 约定 |
 |---|---|
 | 触发与入口 | [示例直达](http://127.0.0.1:7311/admin/evaluations?task=T-10446&attempt=1)按 task 和 attempt 定位记录。网页 GET `/api/evaluations/<record_id>` 查详情，再为成功轮次 GET `/api/evaluations/<record_id>/media`。record_id 为评测记录 ID |
-| 规则与状态 | 需要 `quality.read`。核对工作区和记录轮次，只读两侧信息。仅本地测试库指定 img2vid 预置项（T-10446 的第 1 轮）绑定样片并标为测试素材 |
-| 响应与外部 | 无外部服务。无资料时返回 `{"ok":true,"result":{"input":null,"output":null}}`，有资料时对应侧含 `name`、`mime`、`size`（字节）、`source`（demo、worker、upload）及同源 `url`。401 要求登录 |
+| 规则与状态 | 需要 `quality.read`。核对工作区和记录轮次。引用资产库的人像或模板原片另需 `assets.read`。仅本地测试库指定 img2vid 预置项（T-10446 的第 1 轮）绑定样片并标为测试素材 |
+| 响应与外部 | 无外部服务。无资料时返回 `{"ok":true,"result":{"input":null,"output":null}}`，有资料时对应侧含 `name`、`mime`、`size`（字节）、`source`（demo、worker、upload、asset）及同源 `url`。401 要求登录 |
 
 | 技术验收点 | 场景与预期 | 关联 |
 |---|---|---|
@@ -384,7 +384,26 @@ GET /api/evaluations/<id>/media 保持 result.input 和 result.output，顶层 c
 | `POST /api/action/task.create` | 可附 `asset_ids` 数组，可选一个视频模板和一个人像。关联属于实际执行项，父级汇总不另算调用 |
 
 - **API-010-TC1** 上传验证文件类型、内容和大小，单份上限 32 MiB。视频限 MP4 或 WebM，人像限 PNG、JPEG 或 WebP。资产按所在工作区保存，停用后保留文件、记录和关联。
-- **API-010-TC2** 服务端校验引用的权限、分类、数量、存在性和可用状态。已停用资产不能用于新任务或重试。重新启用后重试保留关联。资产 ID 用于管理台追踪，不会自动注入工具输入或向执行端传送文件。
+- **API-010-TC2** 服务端校验引用的权限、分类、数量、存在性和可用状态。已停用资产不能用于新任务或重试。重新启用后重试保留关联。资产 ID 用于管理台追踪。执行端按 API-011 单独读取所选文件，工具原有的 `input` 保持不变。
 - **API-010-TC3** 每个资产按任务 ID 与轮次去重。调用量为成功、失败、执行中和启动后取消的次数之和。执行稳定性为成功次数除以成功与失败次数之和。运行中按开始时间，已结束按结束时间计算近 7 天的窗口。每条资产分别统计，跨资产求和可能重复计算同时关联两类资产的任务。
 - **API-010-TC4** `stats.all` 与 `stats.week` 分别汇总全部与近 7 天的 `calls`、`success`、`failed`、`running`、`cancelled`。评测结论不改变执行统计。成片沿用对应评测 ID 和轮次的受保护媒体接口。无评测或文件时展示缺失状态。
 - **API-010-TC5** `assets.write` 依赖 `assets.read`。资产读取不授予任务或评测权限。历史记录只接受明确的资产 ID 关联，禁止按文件名、任务名或工具 Key 推断。仅在本地测试工作区将预置短片「晨谷热气球」与明确标记为测试数据的 `T-10446` 关联。
+
+## API-011 执行端按轮次领取素材 · REQ-017
+
+| 操作 | 约定 |
+|---|---|
+| `GET /api/state` | 具有 `tasks.write` 和 `assets.read` 的成员可通过 `asset_modes` 查到在线、已启用且明确绑定工具的节点所声明的输入组合。各节点的类型单独匹配。 |
+| `POST /api/worker/heartbeat` 和 `POST /api/worker/claim` | 示例请求为 `{"id":"s1","keys":["video.overlay"],"asset_inputs":{"video.overlay":["video","portrait"]}}`。同一 Key 所需的素材类型不可重复。 |
+| 领取结果 | `result.assets` 按素材类型分别给出资产 `id`、下载路径 `url`、媒体类型 `mime` 和字节数 `size`。节点无需用户会话。 |
+| `GET /api/worker/assets/<task>/<attempt>/<kind>` | 按执行项和轮次在当前工作区查出指定类型的文件。成功后返回文件字节。示例为 `/api/worker/assets/T-10001/1/video`。 |
+| `POST /api/worker/media/output` | 任务成功后按 API-002 上传对应成片。与取得输入素材的接口分开。 |
+| `GET /api/evaluations/<record_id>/media` | 成功轮次返回本轮成片。有 `assets.read` 的评测查看成员还可获取 `input` 对应的人像、`template_video` 对应的视频模板，来源为 `asset`。原件沿用工作区资产地址。对素材任务给出合格结论需同时具备 `quality.review` 和 `assets.read`。 |
+
+- **API-011-TC1** 提交使用 `asset_ids`。服务端按当前工作区资产的 `kind` 解析 `video` 与 `portrait`，不依赖数组顺序、文件名或工具 Key。主任务只汇总，领取和回传均使用实际执行项 ID。旧版仅统计的关联需复制成新任务并重新确认，不能直接发送。
+- **API-011-TC2** 执行端在心跳和领取请求中通过 `keys` 和 `asset_inputs` 声明每个工具所需的素材。带素材任务必须匹配同一节点的显式绑定、已上报类型和本次领取能力。缺少类型、多报类型或无法处理素材时不可领取。
+- **API-011-TC3** 下载使用管理台同源相对路径和 `Authorization: Bearer <节点令牌>`。服务端核对本工作区、任务归属、执行状态、轮次和类型。任务结束、取消或重试后，旧地址失效。节点不能用这个凭据读取成员预览接口。
+- **API-011-TC4** 两类执行端分别核对所需素材、类型和长度，下载失败时不提交模型调用。ComfyUI 从受信任的本地配置读取 `asset_bindings`，每次执行使用独立临时文件，不能由任务参数指定文件路径或远程网址。
+- **API-011-TC5** 执行端先报告任务状态与输出文件名，再以同一执行项 ID 和轮次提交成片。沿用 API-002 的文件名和权限检查。未回传文件时保留缺失状态，不用原片代替。
+
+完整请求示例和本地 CPU 验证见[执行端接口](WORKER-API.md#按任务领取视频和人像)。

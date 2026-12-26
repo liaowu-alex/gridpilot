@@ -566,6 +566,7 @@ document.addEventListener('change', (e) => {
     return refreshAssetShelf();
   }
   if (el.id === 'assetUpload') return previewAssetFile(el);
+  if (el.dataset.taskAsset) return available();
   if (el.id === 'splitTask') {
     const body = $('#splitFields');
     body.hidden = !el.checked;

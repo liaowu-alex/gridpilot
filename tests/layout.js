@@ -115,7 +115,18 @@
     check(player === $('#assetPanel video'), '刷新保留播放器');
     await assetAction('asset-task', clip.id);
     check(selectedAssets().asset_ids?.[0] === clip.id && !$('#popup [name=key]').value, '关联资产不指定工具');
+    check($('#assetSelection .delivery-source') && $('#deliveryHint').textContent.includes('测试模式'), '素材预览与测试模式');
+    const double = { ...clip, id:'portrait-check', kind:'portrait', name:'预览验证', mime:'image/png' };
     closeDialog();
+    S.assets.push(double);
+    newTask('', null, 'task', '', null, clip);
+    const face = $('#popup [data-task-asset="portrait"]');
+    face.value = double.id;
+    face.dispatchEvent(new Event('change', {bubbles:true}));
+    check(selectedAssets().asset_ids.length===2 && $$('#assetSelection .delivery-source').length===2 &&
+        $('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth+1, '双素材选择与预览');
+    closeDialog();
+    S.assets.pop();
     await assetAction('asset-kind', 'portrait');
     check($('.asset-empty') && !$('#assetPanel video'), '人像库初始为空');
     editAsset();

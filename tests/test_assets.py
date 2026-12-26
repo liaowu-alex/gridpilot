@@ -32,6 +32,15 @@ class AssetTest(unittest.TestCase):
     change = audit.AuditTest.change
     ranges = files.MediaTest.ranges
 
+    def video_node(self, *keys):
+        node = self.node()
+        self.act("server.update", {
+            "id": node[0], "capabilities": [{"name": k} for k in keys],
+        })
+        advertised = {"keys": list(keys), "asset_inputs": {k: ["video"] for k in keys}}
+        self.worker(*node, "heartbeat", **advertised)
+        return node, advertised
+
     def add(
         self,
         kind="video",
@@ -190,8 +199,7 @@ class AssetTest(unittest.TestCase):
         self.live()
         asset = self.add()
         args = dict(name="测试", key="img2vid", asset_ids=[asset["id"]])
-        node = self.node()
-        self.worker(*node, "heartbeat")
+        node, advertised = self.video_node("img2vid")
         never_started = self.act("task.create", args)
         self.act("task.cancel", {"id": never_started["id"]})
         task = self.act("task.create", args)
@@ -202,9 +210,10 @@ class AssetTest(unittest.TestCase):
                 self.act("task.retry", {"id": task["id"]}, 400)
                 self.act("asset.update", {"id": asset["id"], "enabled": True})
                 self.act("task.retry", {"id": task["id"]})
-            claim = self.worker(*node, "claim")
+            claim = self.worker(*node, "claim", **advertised)
             self.assertEqual(claim["attempt"], attempt)
-            self.assertNotIn(asset["id"], str(claim))
+            self.assertEqual(claim["assets"]["video"]["id"], asset["id"])
+            self.assertNotIn("asset_ids", claim)
             stats = self.state()["assets"][0]["stats"]["all"]
             self.assertEqual((stats["calls"], stats["running"]), (attempt, 1))
             report = dict(task=task["id"], attempt=attempt, status=status, progress=5)
@@ -223,7 +232,7 @@ class AssetTest(unittest.TestCase):
             self.assertNotIn(asset["id"], str(detail))
         self.assertNotIn(asset["id"], str(self.state(limited)))
         running = self.act("task.create", args)
-        self.worker(*node, "claim")
+        self.worker(*node, "claim", **advertised)
         self.act("task.cancel", {"id": running["id"]})
         totals = self.state()["assets"][0]["stats"]
         counts = dict(calls=3, failed=1, success=1, cancelled=1, running=0)
@@ -237,8 +246,9 @@ class AssetTest(unittest.TestCase):
 
     def test_results_follow_the_selected_asset_not_key_or_verdict(self):
         self.live()
-        node = self.node()
-        self.worker(*node, "heartbeat")
+        node, advertised = self.video_node("img2vid", "custom.video")
+        plain_node = self.node("gpu2")
+        self.worker(*plain_node, "heartbeat", keys=["img2vid"])
         first, second = self.add(name="片段一"), self.add(name="片段二")
         self.act("quality.publish", {"key": "img2vid", "name": "复核", "manual": "核对首帧"})
 
@@ -247,10 +257,16 @@ class AssetTest(unittest.TestCase):
             if asset:
                 args["asset_ids"] = [asset["id"]]
             task = self.act("task.create", args)
-            claim = self.worker(*node, "claim")
+            if asset:
+                claim = self.worker(*node, "claim", **advertised)
+                self.assertEqual(claim["assets"]["video"]["id"], asset["id"])
+            else:
+                self.assertEqual(self.worker(*node, "claim", **advertised), {})
+                claim = self.worker(*plain_node, "claim", keys=["img2vid"])
+                self.assertNotIn("assets", claim)
             self.assertEqual(claim["input"], args["input"])
             self.assertNotIn("asset_ids", claim)
-            self.worker(*node, "report", task=task["id"], attempt=1, status="success",
+            self.worker(*(node if asset else plain_node), "report", task=task["id"], attempt=1, status="success",
                         progress=100, output={"files": ["clip.mp4"]})
             return next(r for r in self.state()["evaluations"] if r["task"] == task["id"])
 
