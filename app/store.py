@@ -9,6 +9,8 @@ from pathlib import Path
 
 from flask import current_app
 
+from . import tools
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS workspace (
   id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL
@@ -158,9 +160,14 @@ def bootstrap():
                 )
                 state["_demo_tick"] = now
             con.execute("INSERT INTO workspace VALUES(1,?)", (encode(state),))
-        elif demo:
+        else:
             state = json.loads(existing["data"])
-            if seed.upgrade_demo(state):
+            changed = demo and seed.upgrade_demo(state)
+            # Preserve opaque legacy snapshots without an application workspace.
+            if "tools" not in state and ("templates" in state or "servers" in state):
+                tools.initialize(state, demo=demo)
+                changed = True
+            if changed:
                 con.execute("UPDATE workspace SET data=? WHERE id=1", (encode(state),))
         if demo:
             seed_demo_members(con, now)
@@ -204,10 +211,11 @@ def import_legacy(folder):
     with transaction() as (_, existing):
         if any(
             existing.get(k)
-            for k in ("tasks", "templates", "servers", "events", "metrics")
+            for k in ("tasks", "templates", "tools", "servers", "events", "metrics")
         ):
             raise ValueError("导入已停止。请使用新的空工作区，不会覆盖已有数据。")
         existing.update(state)
+        tools.initialize(existing)
     print(
         "已导入，节点保持离线。",
         {k: len(state[k]) for k in ("servers", "tasks", "templates")},

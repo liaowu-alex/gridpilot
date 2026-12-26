@@ -14,7 +14,7 @@ from ipaddress import ip_address
 from itertools import chain
 from uuid import uuid4
 
-from . import quality, scheduler, task_groups
+from . import quality, scheduler, task_groups, tools
 
 
 def log(state, actor, action, target, detail, now, level="info"):
@@ -199,6 +199,11 @@ def _resource(state, kind, verb, data, actor, now):
         proposed["vram"] = _number(proposed.get("vram", 0), "显存", 0, 65536)
         proposed["slots"] = _int(proposed.get("slots", 1), "并发数", 1, 1024)
         proposed["capabilities"] = _capabilities(proposed.get("capabilities", []))
+        if tools.managed(state):
+            previous = _weights(old) if old else {}
+            for cap in proposed["capabilities"]:
+                if cap["name"] not in previous:
+                    tools.require_enabled(state, cap["name"])
         if old:
             linked = [
                 t
@@ -211,20 +216,33 @@ def _resource(state, kind, verb, data, actor, now):
             if proposed["host"] != old["host"]:
                 if running:
                     raise ValueError("节点执行中，暂时无法更换地址")
+                proposed.pop("reported_keys", None)
                 proposed.update(
                     online=False, heartbeat=None, usage=None, cpu=None, memory=None
                 )
             if "capabilities" in data:
                 weights = _weights(proposed)
-                if weights and any(t["key"] not in weights for t in linked):
+                if any(
+                    t["key"] not in weights
+                    and (weights or tools.explicit(state, t["key"]))
+                    for t in linked
+                ):
                     raise ValueError("仍有任务绑定在要移除的类型上，请先处理这些任务")
     else:
         proposed["key"] = _text(proposed.get("key"), "任务类型")
+        if not old or proposed["enabled"] or proposed["key"] != old["key"]:
+            tool = tools.require_enabled(state, proposed["key"])
+            if "input" not in data and (not old or proposed["key"] != old["key"]):
+                proposed["input"] = tool.get("input", {})
         proposed["description"] = _text(
             proposed.get("description", ""), "模板描述", 2048, optional=True
         )
         proposed["input"] = _payload(proposed.get("input", {}))
         proposed["updated"] = now
+        # An explicitly shared template makes its previously server-only key public.
+        tool = tools.find(state, proposed["key"])
+        if tool:
+            tool.pop("_server_only", None)
     action = ("创建" if not old else "编辑") + label
     if old and proposed["enabled"] != old["enabled"]:
         action = ("启用" if proposed["enabled"] else "停用") + label
@@ -242,7 +260,9 @@ def _target(state, ident, key):
     node = _get(state["servers"], ident, "节点")
     if not node["enabled"]:
         raise ValueError("指定节点处于维护状态，请选择其他节点或自动分配")
-    if node["capabilities"] and key not in _weights(node):
+    if (node["capabilities"] or tools.explicit(state, key)) and key not in _weights(
+        node
+    ):
         raise ValueError("指定节点不支持该任务类型")
     return node["id"]
 
@@ -272,6 +292,7 @@ def _build_task(state, data, actor, now, ident, parent_id):
     key = _text(data.get("key", template.get("key")), "任务类型")
     if template and key != template["key"]:
         raise ValueError("任务类型与所选模板不一致")
+    tool = tools.require_enabled(state, key)
     return {
         "id": ident,
         "parent_id": parent_id,
@@ -279,7 +300,9 @@ def _build_task(state, data, actor, now, ident, parent_id):
         "key": key,
         "template": template.get("id"),
         "owner": actor,
-        "input": _payload(data.get("input", template.get("input", {}))),
+        "input": _payload(
+            data.get("input", template.get("input", tool.get("input", {})))
+        ),
         "server": _target(state, data.get("server"), key),
         "priority": _int(data.get("priority", 2), "优先级", 1, 4),
         "product": scheduler.product(
@@ -371,6 +394,9 @@ def _task_change(state, verb, task, data, now):
     if verb == "retry":
         if status not in {"failed", "cancelled"}:
             raise ValueError(f"{task['id']} 仅失败或已取消的任务可重试")
+        tool = tools.find(state, task["key"])
+        if tool and not tool["enabled"]:
+            raise ValueError("该工具已停用，暂时无法重试")
         scheduler.product(state, task.get("product", scheduler.DEFAULT_PRODUCT))
         try:
             server = _target(state, task["server"], task["key"])
@@ -467,9 +493,19 @@ def _change_tasks(state, verb, data, actor, now):
 
 def _worker(state, verb, data, actor, now):
     node = _get(state["servers"], data.get("id"), "节点")
+    keys = None
+    if "keys" in data and verb in ("heartbeat", "claim"):
+        keys = data["keys"]
+        if (
+            not isinstance(keys, list)
+            or len(keys) > 256
+            or any(_text(key, "任务 Key") != key for key in keys)
+            or len(set(keys)) != len(keys)
+        ):
+            raise ValueError("执行端的任务 Key 应为不重复的列表，最多 256 项")
     if verb == "heartbeat":
         metrics = {"cpu", "memory", "usage"}
-        _fields(data, metrics | {"id"})
+        _fields(data, metrics | {"id", "keys"})
         update = {
             k: _number(data[k], "使用率", 0, 100) if data[k] is not None else None
             for k in metrics
@@ -477,13 +513,17 @@ def _worker(state, verb, data, actor, now):
         }
         if not node["online"]:
             log(state, actor, "节点上线", node["id"], node["name"], now, "success")
+        if keys is None:
+            node.pop("reported_keys", None)  # Older workers only report metrics.
+        else:
+            node["reported_keys"] = sorted(keys)
         node.update(update, online=True, heartbeat=now)
         return node
 
     if not node["online"]:
         raise ValueError("节点已离线，请先上报心跳")
     if verb == "claim":
-        _fields(data, {"id"})
+        _fields(data, {"id", "keys"})
         if not node["enabled"]:
             return {}
         running = sum(
@@ -492,6 +532,10 @@ def _worker(state, verb, data, actor, now):
         )
         if running >= node["slots"]:
             return {}
+        # A caller can further narrow its own claim, never update node grants.
+        if keys is not None:
+            available = set(keys).intersection(node.get("reported_keys", keys))
+            node = node | {"reported_keys": available}
         task = scheduler.pick(state, node, now)
         if task is None:
             return {}
@@ -604,6 +648,8 @@ def apply(state, action, data, actor, now):
     kind, _, verb = action.partition(".")
     if kind in ("server", "template") and verb in ("create", "update", "delete"):
         return _resource(state, kind, verb, data, actor, now)
+    if kind == "tool" and verb in ("create", "update"):
+        return tools.change(state, verb, data, actor, now)
     if action == "task.create":
         return _create_task(state, data, actor, now)
     if kind == "task" and verb in ("update", "cancel", "retry", "batch"):

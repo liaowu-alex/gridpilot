@@ -68,7 +68,7 @@ class AccessTest(unittest.TestCase):
                 {
                     "id": member_id,
                     "role": "designer",
-                    "permissions": ["templates.read", "templates.write"],
+                    "permissions": ["templates.read", "templates.write", "tools.read"],
                 },
             )
             self.assertEqual(before, db.execute("PRAGMA data_version").fetchone()[0])
@@ -116,7 +116,7 @@ class AccessTest(unittest.TestCase):
             self.act("member.create", api.account(role, role))
         root = self.state()
         presets = root["policy"]["roles"]
-        self.assertEqual(len(presets["admin"]), 17)
+        self.assertEqual(len(presets["admin"]), 19)
         self.assertEqual(len(presets), 6)
         self.assertEqual(root["me"]["permissions"], presets["admin"])
         record = next(r for r in root["evaluations"] if r["task"] == "T-10446")
@@ -235,7 +235,7 @@ class AccessTest(unittest.TestCase):
         self.assertEqual(set(state["metrics"][0]), {"at", "cpu", "memory", "gpu"})
         self.assertCountEqual(
             state["me"]["permissions"],
-            ["templates.write", "templates.read", "servers.read"],
+            ["templates.write", "templates.read", "tools.read", "servers.read"],
         )
         self.act("server.delete", {"id": node}, 403, client=designer)
         self.act("token.issue", {"id": node}, 403, client=designer)
@@ -318,6 +318,7 @@ class AccessTest(unittest.TestCase):
             "tasks.write",
             "tasks.read",
             "templates.read",
+            "tools.read",
             "lab.read",
             "lab.run",
             "lab.import",

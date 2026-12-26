@@ -2,7 +2,7 @@
 
 import json
 
-from . import quality
+from . import quality, tools
 
 
 class AccessDenied(Exception):
@@ -12,11 +12,13 @@ class AccessDenied(Exception):
 REQUIRES = {
     "tasks.write": ["tasks.read", "templates.read"],
     "templates.write": ["templates.read"],
+    "templates.read": ["tools.read"],
+    "tools.write": ["tools.read"],
     "quality.review": ["quality.read"],
-    "quality.publish": ["quality.read"],
+    "quality.publish": ["quality.read", "tools.read"],
     "lab.run": ["lab.read"],
     "lab.import": ["lab.run", "lab.read"],
-    "servers.write": ["servers.read"],
+    "servers.write": ["servers.read", "tools.read"],
     "alerts.ack": ["alerts.read"],
 }
 PLATFORM = {"members.manage", "tokens.manage"}
@@ -41,7 +43,7 @@ ROLES = {
     "operator": expand("tasks.write", "quality.review", "lab.run", "alerts.ack"),
     "designer": expand("templates.write"),
     "tester": expand("quality.review", "quality.publish", "lab.import"),
-    "ops": expand("servers.write", "tasks.read", "alerts.ack"),
+    "ops": expand("servers.write", "tools.write", "tasks.read", "alerts.ack"),
     "viewer": expand("tasks.read", "templates.read", "quality.read", "lab.read"),
 }
 POLICY = {"roles": ROLES, "requires": REQUIRES}
@@ -104,6 +106,8 @@ _ACTIONS = {
         "members.manage",
     ),
     "scheduler.update": "members.manage",
+    "tool.create": "tools.write",
+    "tool.update": "tools.write",
     "token.issue": "tokens.manage",
     "token.revoke": "tokens.manage",
     "quality.publish": "quality.publish",
@@ -137,6 +141,10 @@ _EVENT_SCOPES = {
     **{
         key: {"quality.read"}
         for key in ("发布评测标准", "停用评测标准", "人工复核", "产出评测")
+    },
+    **{
+        key: {"tools.read"}
+        for key in ("注册工具", "编辑工具", "启用工具", "停用工具")
     },
     "绑定素材": {"quality.read", "servers.read"},
     "运行回归测试": {"lab.read"},
@@ -214,6 +222,8 @@ def authorize(user, action, data):
 
 def project(row, kind, rights):
     """Apply the same projection to state, detail reads and mutation results."""
+    if kind == "tool":
+        return tools.public(row)
     if "members.manage" in rights:
         return row
     visible = row.copy()
@@ -263,6 +273,8 @@ def snapshot(state, rights, now=None):
         "servers": rows("servers", "server"),
         "tasks": rows("tasks", "task"),
         "templates": rows("templates", "template"),
+        "tools": tools.visible(state, rights),
+        "tools_managed": "tools.read" in rights and tools.managed(state),
         "metrics": metrics,
         "acks": acks,
         "events": _events(state, rights),

@@ -13,7 +13,7 @@ from pathlib import Path
 from flask import Flask, jsonify, redirect, render_template, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from . import access, monitor, store
+from . import access, monitor, store, tools
 from .access import AccessDenied
 
 ROOTS = {
@@ -25,6 +25,7 @@ ROOTS = {
     "/admin/jobs": "queue",
     "/admin/tasks": "tasks",
     "/admin/templates": "templates",
+    "/admin/tools": "tools",
     "/admin/evaluations": "quality",
     "/admin/regression": "lab",
     "/admin/users": "users",
@@ -532,8 +533,9 @@ def create_app(config=None):
                     now,
                 )
                 return jsonify(ok=True, result={"token": key})
-            if not action.startswith(("server.", "template.", "task.")):
+            if not action.startswith(("server.", "template.", "task.", "tool.")):
                 raise ValueError("不支持的操作")
+            tools.check_visibility(s, user["permissions"], action, data)
             result = ops.apply(s, action, data, actor, now)
             if action == "server.delete":
                 con.execute("DELETE FROM workers WHERE server=?", (data["id"],))

@@ -35,9 +35,9 @@ const qAll = () => S.evaluations || [];
 const currentSpec = (key, v = null) =>
   qSpecs().findLast((s) => s.key === key && (v == null || s.version === Number(v)));
 const qToolName = (key) =>
-  currentSpec(key)?.name || S.templates.find((t) => t.key === key)?.name || key;
+  toolByKey(key)?.name || currentSpec(key)?.name || S.templates.find((t) => t.key === key)?.name || key;
 const qKeys = () => [
-  ...new Set([...S.templates, ...qSpecs(), ...S.tasks, ...qAll()].map((t) => t.key)),
+  ...new Set([...toolList(), ...S.templates, ...qSpecs(), ...S.tasks, ...qAll()].map((t) => t.key)),
 ];
 const qTime = (v) =>
   v == null ? '—' : v < 60 ? v + ' 秒' : Math.floor(v / 60) + ' 分 ' + (v % 60) + ' 秒';
@@ -534,13 +534,21 @@ function qPayload() {
     example_seconds: Number(d.sampleTime),
   };
 }
+function defaultToolRules(output) {
+  if (Array.isArray(output.files)) return [{ source: 'output', path: 'files', op: 'count_gte', value: 1 }];
+  return Object.keys(output).filter((k) => /^[a-zA-Z_][\w-]*$/.test(k)).slice(0, 12).map((path) => {
+    const value = output[path];
+    const type = Array.isArray(value) ? 'array' : typeof value;
+    return { source: 'output', path, op: value === null ? 'exists' : 'type', value: value === null ? null : type };
+  });
+}
 function editStandard(key = '', old = null) {
-  const t = S.templates.find((t) => t.key === key),
+  const t = toolByKey(key) || S.templates.find((t) => t.key === key),
     existing = currentSpec(key);
   if (existing && !old) return displaySpec(key);
   const inputData = old?.example_input || t?.input || {};
-  const sampleOut = old?.example_output || { files: ['result.png'] };
-  const defaultRules = old?.rules || [{ source: 'output', path: 'files', op: 'count_gte', value: 1 }];
+  const sampleOut = old?.example_output || t?.output || { files: ['result.png'] };
+  const defaultRules = old?.rules || defaultToolRules(sampleOut);
   const dataList = `<datalist id="keysAvailable">${qKeys()
     .filter((k) => !currentSpec(k))
     .map((k) => `<option value="${esc(k)}">${esc(qToolName(k))}</option>`)
@@ -624,11 +632,17 @@ function qualityChange(el) {
     } else if (path.value === 'duration') path.value = '';
   }
   if (el.name === 'standardKey' && !el.readOnly) {
-    const t = S.templates.find((t) => t.key === el.value.trim());
+    const t = toolByKey(el.value.trim()) || S.templates.find((t) => t.key === el.value.trim());
     if (t) {
       const form = el.form.elements;
       if (!form.namedItem('title').value) form.namedItem('title').value = t.name;
-      if (form.sampleIn.value.trim() === '{}') form.sampleIn.value = JSON.stringify(t.input, null, 2);
+      if (form.sampleIn.value === form.sampleIn.defaultValue) {
+        form.sampleIn.defaultValue = form.sampleIn.value = JSON.stringify(t.input, null, 2);
+      }
+      if (t.output && form.sampleOut.value === form.sampleOut.defaultValue && !$('#qRules').dataset.edited) {
+        form.sampleOut.defaultValue = form.sampleOut.value = JSON.stringify(t.output, null, 2);
+        $('#qRules').innerHTML = defaultToolRules(t.output).map(qRuleLine).join('');
+      }
     }
   }
 }
@@ -719,7 +733,7 @@ function qualityAction(act, id) {
       return displaySpec(id);
     case 'sample': {
       const spec = currentSpec(id);
-      const tpl = S.templates.find((t) => t.enabled && t.key === id);
+      const tpl = S.templates.find((t) => usableTemplate(t) && t.key === id);
       newTask(tpl?.id || '', { name: spec.name, key: id, input: spec.example_input });
       $('#dlgtitle').textContent = '用样例新建任务';
       $('#popup [name=name]').value = spec.name + ' · 评测样例';
@@ -733,6 +747,7 @@ function qualityAction(act, id) {
       return qPreview();
     case 'add':
       if ($$('#qRules .q-rule').length >= 24) throw Error('最多设置 24 条规则');
+      $('#qRules').dataset.edited = 'true';
       $('#qRules').insertAdjacentHTML('beforeend', qRuleLine());
       qUpdate();
       $('#qRules .q-rule:last-child input').focus();

@@ -20,6 +20,8 @@ specification: []
 | REQ-011 · AC-1101、AC-1102、AC-1103 | 在调度队列查看顺位、保护窗口和等级份额，管理员可调整策略 |
 | REQ-012 · AC-1201、AC-1202、AC-1203 | 任务中心以主任务和独立任务分页，原地展开子项，从同一入口创建任务 |
 | REQ-013 · AC-1301、AC-1302、AC-1303 | 暂缓独立计数，列表与导出共用执行项筛选，恢复后重新计时 |
+| REQ-014 · AC-1401 至 AC-1403 | 复核同一原图生成的两段视频，分别记录结论 |
+| REQ-015 · AC-1501 至 AC-1505 | 登记工具、绑定节点、从模板派发并按 Key 评测 |
 
 ## 二、系统组成与交互方式
 
@@ -35,14 +37,14 @@ specification: []
 | 调度员 `operator` | `tasks.write`、`quality.review`、`lab.run`、`alerts.ack` | 无 |
 | 模板设计师 `designer` | `templates.write` | 无 |
 | 测试员 `tester` | `quality.review`、`quality.publish`、`lab.import` | 无 |
-| 运维员 `ops` | `servers.write`、`tasks.read`、`alerts.ack` | 查看和管理 |
+| 运维员 `ops` | `servers.write`、`tools.write`、`tasks.read`、`alerts.ack` | 查看和管理 |
 | 观察员 `viewer` | `tasks.read`、`templates.read`、`quality.read`、`lab.read` | 无 |
 
 执行端独立使用节点凭据，只能领取匹配任务并上报所属任务与轮次。成员权限不授予执行端身份。
 
 | 相接 | 同步通道与数据 |
 |---|---|
-| 浏览器 ↔ Flask | API-001 元数据、API-002 文件与范围读取、API-003 复核、API-004 运行、API-005 历史、API-006 环境、API-007 任务、API-008 调度 |
+| 浏览器 ↔ Flask | API-001 元数据、API-002 文件与范围读取、API-003 复核、API-004 运行、API-005 历史、API-006 环境、API-007 任务、API-008 调度、API-009 工具 |
 | 执行端 → Flask | FLOW-002 心跳、领取和上报，可选的 API-002 节点推送，独立校验节点凭据 |
 | Flask ↔ SQLite | 各环境分别保存账号、节点、工作区快照、变更记录、评测、媒体及回归报告 |
 | Flask 或 CLI → FLOW-001 | 本地传入数据集和观测，返回逐例报告，示例读取随包说明和路由表 |
@@ -349,3 +351,21 @@ API-007 持久层仍将暂缓记录为 queued 且 held 为真。只在读取汇�
 GET /api/evaluations/<id>/media 保持 result.input 和 result.output，顶层 comparison 为 null 或仅含配对评测 id 与 output 元数据。只在当前工作区、当前主任务下检查不同子任务的最新轮次，要求同一工具、同一标准版本且执行成功。按 SQLite 中绑定的原图原始字节比较，排除同名不同图、未绑定视频或存在多个相符候选的情况。配对结果不复制文件、不写库。另一个详情仍经 quality.read 权限投影。所有视频继续使用受保护的分段读取。
 
 同一时间轴以秒为单位，从两片公共区间开始同步。可用同帧率时按帧定位。切换复核对象只切换表单，播放节点不重新挂载。提交调用一次 quality.review，记录编号来自选中对象。后端按原有权限和版本检查，单条保存，单条审计。
+
+## API-009 工具登记与派发 · REQ-015
+
+工具随工作区快照保存在各环境的 SQLite 库中。工具 ID 标识登记记录，任务 Key 标识可重复调用的工具，任务 ID 标识单次任务。管理台只保存配置，执行端维护可调用程序和工作流的映射。
+
+| 接口 | 约定 |
+|---|---|
+| `GET /api/state` | 按 `tools.read` 返回 `tools`。条目包含 `id`、`key`、`name`、`kind`、`description`、`input`、`output`、`enabled` 和 `legacy`。工作区以 `tools_managed` 标明是否启用登记校验 |
+| `POST /api/action/tool.create` | 需要 `tools.write`。新 Key 区分大小写，仅限英文字母、数字、点、短横线和下划线，最长 128 个字符。调用方式为 `worker` 或 `comfyui`。默认输入和输出示例均为 JSON 对象 |
+| `POST /api/action/tool.update` | 按工具 ID 修改配置或切换启用状态。保留原 Key。创建和修改沿用配置变更记录及原因 |
+| `POST /api/worker/heartbeat` | 可附 `keys` 数组，列出本机可执行的 Key，最多 256 项且不能重复。节点记录为 `reported_keys`。空数组表示没有可用工具，省略时按旧协议处理 |
+| `POST /api/worker/claim` | 可附 `keys` 进一步缩小本次领取范围。保持节点鉴权、并发和排队顺序检查 |
+
+- **API-009-TC1** 升级时从旧模板和节点能力提取 Key，不从历史任务采集参数。仅从节点获得的条目需同时具备服务器查看权限才能看见。首次注册工具或保存旧条目后，新模板、新任务和新增节点绑定均须使用已登记且启用的工具。未编辑的旧条目仍按原有方式匹配节点。
+- **API-009-TC2** 模板存一份可编辑的默认输入，提交时再存一份任务输入。模板 Key 与提交 Key 必须一致。工具的调用方式只用于说明如何接入，服务端不根据模板内容启动程序。
+- **API-009-TC3** 对新登记的工具，调度预览与领取都要求节点显式绑定该 Key。执行端声明的可用 Key 只能缩小范围。普通执行端按本地处理函数表调用，ComfyUI 执行端按 `workflows` 查找工作流并校验参数。见[接入说明](WORKER-API.md)和[工作流配置](../WORKER.md)。
+- **API-009-TC4** 领取时按 Key 固定评测版本。上报时核对节点、任务 ID 和轮次，按[已发布规则](QUALITY.md)判断结果。实际输出与登记时的示例分别保存。
+- **API-009-TC5** `tools.write` 依赖 `tools.read`。模板设计师可读取可选工具，查看节点仍需 `servers.read`，绑定工具另需 `servers.write`。停用阻止新调用和重试，不删除队列、运行记录或旧评测。

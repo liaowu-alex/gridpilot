@@ -11,6 +11,7 @@ const tabs = {
   servers: ['server', '服务器管理'],
   tasks: ['task', '任务中心'],
   queue: ['queue', '调度队列'],
+  tools: ['cube', '工具管理'],
   templates: ['layers', '任务模板'],
   quality: ['quality', '评测中心'],
   lab: ['pulse', '回归测试'],
@@ -246,7 +247,7 @@ function nav() {
           )
           .join('')}`;
   return `<a class="brand" href="#overview"><img src="/static/mark.svg" width="34" alt=""><b>GridPilot</b></a>
- <nav>${section('工作空间', ['overview', 'servers', 'tasks', 'queue', 'templates', 'quality', 'lab'])}${section('监控与运维', ['alerts', 'events'])}${section('系统管理', isAdmin() ? ['users', 'audit', 'settings'] : ['settings'])}</nav>
+ <nav>${section('工作空间', ['overview', 'servers', 'tasks', 'queue', 'tools', 'templates', 'quality', 'lab'])}${section('监控与运维', ['alerts', 'events'])}${section('系统管理', isAdmin() ? ['users', 'audit', 'settings'] : ['settings'])}</nav>
  <div class="railfoot"><button data-act="guide" title="使用指南" class="navitem">${ico('help')}<span>使用指南</span>${ico('up', 15)}</button>
  <a class="env" href="#settings"><i></i><span>${demo ? '测试模式' : '本地工作区'}</span><b>v2.5.3</b></a></div>`;
 }
@@ -294,6 +295,7 @@ function headActions() {
       servers: exp + (can('servers.write') ? btn('editserver', '添加服务器', 'plus', 'primary') : ''),
       tasks: exp + task,
       queue: btn('flow-policy', isAdmin() ? '调整策略' : '调度规则', 'sliders') + exp + task,
+      tools: can('tools.write') ? btn('tool-new', '注册工具', 'plus', 'primary') : '',
       templates: can('templates.write') ? btn('edittemplate', '新建模板', 'plus', 'primary') : '',
       audit: btn('audit-refresh', '刷新', 'refresh'),
       users:

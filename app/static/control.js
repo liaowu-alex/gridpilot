@@ -130,9 +130,10 @@ async function send(action, data) {
       route('tasks', parentId ? { expanded: new Set([parentId]) } : {});
     }
     if (action === 'scheduler.update') f = {};
-    if (action === 'server.create' || action === 'template.create') route(page);
+    if (action === 'server.create' || action === 'template.create' || action === 'tool.create') route(page);
     await reload();
     if (S?.me?.id !== author) return;
+    if (action === 'tool.create' && toolByKey(r.result.key)) return toolDetails(toolByKey(r.result.key));
     if (action === 'token.issue' && can('tokens.manage')) {
       show(
         '保存节点令牌',
@@ -278,6 +279,7 @@ async function handle(act, id) {
   const n = get('servers', id),
     t = get('tasks', id),
     tpl = get('templates', id);
+  if (act.startsWith('tool-')) return toolAction(act, id);
   if (act.startsWith('lab-')) return labAction(act.slice(4), id);
   if (act.startsWith('qa-')) return qualityAction(act.slice(3), id);
   if (act === 'env-picker') return chooseEnvironment();
@@ -478,6 +480,7 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (el.dataset.act === 'qa-remove') {
+    $('#qRules').dataset.edited = 'true';
     el.closest('.q-rule').remove();
     qUpdate();
     return;
@@ -517,6 +520,7 @@ document.addEventListener('submit', async (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.closest('#dispatchEditor')) refreshShares();
+  if (el.closest('#qRules')) $('#qRules').dataset.edited = 'true';
   if (el.closest('.q-editor')) qUpdate();
   if (el.id === 'qualityFind') {
     f.q = el.value;
@@ -557,6 +561,8 @@ document.addEventListener('change', (e) => {
       notify('已取消原产品的优先卡。如需给新产品授权，请重新勾选。');
     }
   }
+  if (el.id === 'toolChoice') return changeTool(el);
+  if (el.classList?.contains('bind-key')) return changeBinding(el);
   qualityChange(el);
   if (el.dataset.filter) {
     f[el.dataset.filter] = el.value;
@@ -577,12 +583,7 @@ document.addEventListener('change', (e) => {
   if (el.name === 'template' && $('#available')) {
     const tpl = get('templates', el.value),
       fields = $('#popup').elements;
-    fields.key.readOnly = !!tpl;
-    if (tpl) {
-      fields.key.value = tpl.key;
-      fields.input.value = JSON.stringify(tpl.input, null, 2);
-    }
-    updateTarget(fields.key.value);
+    applyTemplate(fields, tpl);
   }
   if (el.name === 'server' && $('#available')) available();
 });

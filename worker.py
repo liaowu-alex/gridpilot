@@ -166,9 +166,10 @@ def load_workflows(config):
     if (
         not isinstance(specs, dict)
         or not specs
+        or len(specs) > 256
         or set(settings) - {"workflows", "comfy_url"}
     ):
-        raise ValueError("配置需要非空 workflows 对象")
+        raise ValueError("配置需要非空 workflows 对象，最多 256 项")
     url = settings.get("comfy_url", "http://127.0.0.1:8188")
     if not isinstance(url, str):
         raise ValueError("comfy_url 需要字符串")
@@ -177,7 +178,9 @@ def load_workflows(config):
     workflows = {}
     for key, spec in specs.items():
         if (
-            not key.strip()
+            not 1 <= len(key) <= 128
+            or key != key.strip()
+            or not key.isprintable()
             or not isinstance(spec, dict)
             or not isinstance(spec.get("file"), str)
             or set(spec) - {"file", "bindings", "required"}
@@ -528,6 +531,7 @@ class Worker:
             ticks = cpu_ticks()
             self.call(
                 "heartbeat",
+                keys=sorted(self.workflows),
                 memory=memory_percent(stats),
                 cpu=cpu_percent(self.last_cpu, ticks),
                 usage=gpu_percent(self.gpu_index),
@@ -549,7 +553,7 @@ class Worker:
 
     def step(self):
         self.heartbeat()
-        task = self.call("claim")
+        task = self.call("claim", keys=sorted(self.workflows))
         if not task:
             return
         progress, output = 0, {}

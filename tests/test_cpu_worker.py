@@ -2,6 +2,8 @@
 
 import unittest
 
+import text_worker
+
 if __package__:
     from . import test_api as api
 else:
@@ -27,6 +29,72 @@ class CpuWorkerTest(unittest.TestCase):
         token = self.act("token.issue", {"id": node["id"]})["token"]
         self.worker(node["id"], token, "heartbeat")
         return node["id"], token
+
+    def test_registered_tool_template_to_worker_and_quality(self):
+        self.live()
+        sample = {"text": "你好\n\nAI"}
+        expected = {"nonempty_lines": 2, "characters": 6}
+        tool = self.act(
+            "tool.create",
+            dict(
+                name="文本统计",
+                key="text.count",
+                kind="worker",
+                input=sample,
+                output=expected,
+            ),
+        )
+        node, token = self.register("counter", tool["key"])
+        wildcard = api.WorkspaceTest.node(self, "wildcard")
+        self.worker(*wildcard, "heartbeat", keys=[tool["key"]])
+        template = self.act(
+            "template.create",
+            dict(name="统计投稿", key=tool["key"], input=tool["input"]),
+        )
+        self.act(
+            "quality.publish",
+            dict(
+                key=tool["key"],
+                name="统计样文",
+                base=0,
+                enabled=True,
+                manual="",
+                rules=[
+                    dict(source="output", path=k, op="eq", value=v)
+                    for k, v in expected.items()
+                ],
+                example_input=sample,
+                example_output=expected,
+                example_seconds=1,
+            ),
+        )
+        headers = {"Authorization": "Bearer " + token}
+
+        def control(path, body):
+            # Exercise the actual HTTP handlers and temporary SQLite transaction.
+            resp = self.app.test_client().post(path, headers=headers, json=body)
+            self.assertEqual(resp.status_code, 200)
+            return resp.json
+
+        created = self.act("task.create", dict(name="首篇", template=template["id"]))
+        self.assertEqual(created["input"], sample)
+        self.assertEqual(created["key"], tool["key"])
+        self.assertEqual(self.worker(*wildcard, "claim", keys=[tool["key"]]), {})
+        result = text_worker.step(control, node)
+        self.assertEqual(result["id"], created["id"])
+        self.assertEqual(result["output"], expected)
+        self.assertEqual(result["status"], "success")
+        state = self.state()
+        report = next(r for r in state["evaluations"] if r["task"] == created["id"])
+        self.assertEqual((report["decision"], report["passed"]), ("pass", 2))
+        worker = next(r for r in state["servers"] if r["id"] == node)
+        self.assertEqual(worker["reported_keys"], ["text.count"])
+        self.assertEqual(text_worker.step(control, node), {})
+
+    def test_counter_rejects_unsupported_parameter_shapes(self):
+        for params in (None, {}, {"text": 1}, {"text": "ok", "path": "extra"}):
+            with self.subTest(params=params), self.assertRaises(ValueError):
+                text_worker.count_text(params)
 
     def test_text_count_routing_and_acceptance(self):
         self.live()

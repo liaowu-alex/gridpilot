@@ -117,28 +117,26 @@ function timeline(id, nodeName) {
       .join('') || '暂无记录'
   }</div>`;
 }
-const matchNodes = (key) =>
-  S.servers.filter(
-    (n) => n.enabled && (!key || !n.capabilities.length || n.capabilities.some((c) => c.name === key)),
-  );
+const matchNodes = (key) => S.servers.filter((n) => acceptsTool(n, key));
 const targets = (key) => [
   ['', '自动分配'],
   ...matchNodes(key).map((n) => [n.id, n.name + (n.online ? '' : ' · 离线')]),
 ];
 const priorityField = (p) => field('任务优先级', select('priority', priorityList, p));
-function newTask(tid, copy = null, kind = 'task', parentId = '') {
+function newTask(tid, copy = null, kind = 'task', parentId = '', tool = null) {
   const child = kind === 'child';
   const parent = child ? get('groups', parentId) : null;
   const source = copy || (parent && get('tasks', parent.child_ids[0])) || {};
-  let enabled = S.templates.filter((t) => t.enabled),
+  let enabled = S.templates.filter(usableTemplate),
     tpl = enabled.find((t) => t.id === tid);
-  if (!tpl && !copy && !tid) tpl = enabled[0];
-  const key = copy?.key || tpl?.key || '';
+  if (!tpl && !copy && !tid && !tool) tpl = enabled[0];
+  if (tpl && copy && tpl.key !== copy.key) tpl = null;
+  const key = copy?.key || tpl?.key || tool?.key || '';
   const fields =
     (parent ? label('主任务 ID', idButton(parentId)) : '') +
     field(
       child ? '子任务名称' : '任务名称',
-      input('name', copy ? copy.name + ' · 副本' : '', '例如 夏季新品主视觉'),
+      input('name', copy ? copy.name + ' · 副本' : '', '填写这次任务的名称'),
       '提交后，系统会为每项任务分配独立的任务 ID。',
     ) +
     (child
@@ -146,13 +144,8 @@ function newTask(tid, copy = null, kind = 'task', parentId = '') {
       : `<label class="checkline"><input id="splitTask" type="checkbox" aria-controls="splitFields" aria-expanded="false">拆分为子任务</label><div id="splitFields" hidden>${childEditor()}</div>`) +
     productField(source) +
     passField() +
-    pair(
-      field(
-        '任务模板',
-        select('template', [['', '自定义任务'], ...enabled.map((t) => [t.id, t.name])], tpl?.id || ''),
-      ),
-      field('任务 Key', input('key', key, '例如 text.count', 'text', tpl ? 'required readonly' : 'required maxlength="128"'), '用于匹配执行端与评测标准，选择模板后自动填入。'),
-    ) +
+    field('任务模板', select('template', [['', '自定义任务'], ...enabled.map((t) => [t.id, t.name])], tpl?.id || '')) +
+    toolPicker(key, !!tpl, true) +
     pair(
       canPage('servers')
         ? field('执行节点', select('server', targets(key), ''))
@@ -161,7 +154,7 @@ function newTask(tid, copy = null, kind = 'task', parentId = '') {
     ) +
     `<p id="available" class="hint"></p>` +
     '<div id="newStandard"></div>' +
-    jsonField(copy?.input || tpl?.input) +
+    jsonField(copy?.input || tpl?.input || tool?.input) +
     checkBox('held', '暂缓派发，手动恢复后再领取', false) +
     (demo ? warning('测试模式下，任务由本地虚拟节点处理，不占用服务器资源。') : '');
   edit(
@@ -182,6 +175,7 @@ function newTask(tid, copy = null, kind = 'task', parentId = '') {
     '提交任务',
     true,
   );
+  initToolFields(tpl, key);
   available();
 }
 function available() {
@@ -294,8 +288,7 @@ function dispatch(t) {
     }),
   );
 }
-function editNode(n) {
-  const caps = (n?.capabilities || []).map((c) => c.name + ':' + c.priority).join('\n');
+function editNode(n, tool = null) {
   const body =
     pair(
       field('服务器名称', input('name', n?.name, 'GPU-SH-01')),
@@ -314,11 +307,7 @@ function editNode(n) {
       ),
       field('最大并发', input('slots', n?.slots ?? 1, '', 'number', 'required min="1" max="1024"')),
     ) +
-    field(
-      '任务 Key 与权重',
-      textBox('capabilities', caps, 4, 'text.count:10\npdf.extract:5'),
-      '每行一个任务 Key，冒号后填权重。在同一产品和通道内，未受保护且有效优先级相同时，先领取高权重类型。留空可接所有类型。',
-    ) +
+    bindingFields(n, tool) +
     checkBox('enabled', '允许接收新任务', n?.enabled ?? true) +
     (demo
       ? warning('测试节点的心跳由本机生成，不会连接填写的地址。')
@@ -328,15 +317,7 @@ function editNode(n) {
     body,
     n ? 'server.update' : 'server.create',
     (data) => {
-      let capabilities = data.capabilities
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((v) => {
-          const parts = v.match(/^(.+?):\s*(\d+(?:\.\d+)?)$/);
-          if (!parts && v.includes(':')) throw Error('请按「任务 Key:数字权重」填写');
-          return { name: parts ? parts[1].trim() : v, priority: parts ? Number(parts[2]) : 1 };
-        });
+      const capabilities = readBindings();
       return {
         ...data,
         ...(n ? { id: n.id } : {}),
@@ -366,20 +347,21 @@ function serverDetails(n, update = false) {
  ]
    .map(([k, v]) => `<div class="loadrow">${k}${loadBar(n.online ? n[v] : null)}</div>`)
    .join('')}
- <h4>任务 Key 与权重</h4>${n.capabilities.map((c) => pill(c.name + ' · ' + c.priority)).join('') || pill('全部类型')}
+ ${nodeTools(n)}
  ${canPage('tasks') ? `<h4>关联任务（${jobs.length}）</h4>${jobs.map((t) => `<button class="result" data-act="task" data-id="${esc(t.id)}" type="button">${ident(t.name, t.id + ' · ' + t.key)}${statusTag(t)}</button>`).join('') || '<small>没有待处理的任务</small>'}` : '<p class="hint">未授权查看关联任务</p>'}
  ${!demo && isAdmin() ? `<h4>节点令牌</h4>${S.workers[n.id] ? '<p>最近签发于 ' + date(S.workers[n.id], 'long') + '</p>' + btn('revoke', '撤销', '', 'danger', n.id) : ''} ${btn('issue', S.workers[n.id] ? '重新签发' : '签发令牌', 'copy', '', n.id)}` : ''}
  ${timeline(n.id, n.name)}`;
   details('servers', n.id, '服务器详情', body, footer, update);
 }
-function editTemplate(t, copy = false) {
+function editTemplate(t, copy = false, tool = null) {
+  const key = t?.key || tool?.key || '';
   const updating = t && !copy;
   edit(
     updating ? '编辑模板' : copy ? '复制模板' : '新建模板',
-    field('模板名称', input('name', copy ? t.name + ' · 副本' : t?.name, '高清文生图')) +
-      field('任务 Key', input('key', t?.key, '例如 text.count', 'text', 'required maxlength="128"'), '与执行端支持的任务 Key 一致。') +
+    field('模板名称', input('name', copy ? t.name + ' · 副本' : t?.name, '为这个模板取个名称')) +
+      toolPicker(key) +
       field('描述', textBox('description', t?.description, 2)) +
-      jsonField(t?.input) +
+      jsonField(t?.input || tool?.input) +
       checkBox('enabled', '启用模板', t?.enabled ?? true),
     updating ? 'template.update' : 'template.create',
     (d) => ({
@@ -391,6 +373,7 @@ function editTemplate(t, copy = false) {
     '保存模板',
     true,
   );
+  initToolFields(null, key);
 }
 function templateDetails(t) {
   const actions =
@@ -399,10 +382,10 @@ function templateDetails(t) {
         btn('cloneTpl', '复制', 'copy', '', t.id) +
         btn('edittemplate', '编辑', 'edit', '', t.id)
       : '') +
-    (t.enabled && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'primary', t.id) : '');
+    (usableTemplate(t) && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'primary', t.id) : '');
   show(
     '模板详情',
-    `<div class="summary">${ident(t.name, '任务模板', 'layers')}${t.enabled ? chip('启用', 'green') : chip('停用')}</div>${label('任务 Key', keyButton(t.key))}<p>${esc(t.description)}</p>${codeBlock('默认参数', t.input)}${timeline(t.id)}`,
+    `<div class="summary">${ident(t.name, '任务模板', 'layers')}${templateStatus(t)}</div>${label('任务 Key', keyButton(t.key))}<p>${esc(t.description)}</p>${codeBlock('默认参数', t.input)}${timeline(t.id)}`,
     actions,
     true,
   );
@@ -451,11 +434,12 @@ function searchResults(query) {
     for (const [key, icon, act] of [
       ['servers', 'server', 'server'],
       ['tasks', 'task', 'task'],
+      ['tools', 'cube', 'tool-view'],
       ['templates', 'layers', 'template'],
     ]) {
       if (!canPage(key)) continue;
       found.push(
-        ...S[key]
+        ...(S[key] || [])
           .filter((x) => match(query, x.name, x.id, x.host, x.key, x.gpu))
           .slice(0, 7)
           .map((x) => choice(act, x.id, x.name, x.key ? x.id + ' · ' + x.key : x.host || x.id, icon)),

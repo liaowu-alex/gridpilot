@@ -30,6 +30,7 @@ for (const moduleName of [
   'auth-ui',
   'audit',
   'dispatch',
+  'tools',
 ]) {
   const file = path.join(__dirname, '..', 'app', 'static', moduleName + '.js');
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
@@ -402,6 +403,7 @@ for(const [role,rights] of Object.entries(presets)){
  S.me={...S.me,role,permissions:rights};
  const may=(p)=>rights.includes(p);
  assert.equal(canPage('toString'),false);
+ assert.equal(canPage('tools'),may('tools.read'));
  assert.equal(canPage('queue'),may('tasks.read'));
  assert.equal(canPage('servers'),may('servers.read'));
  assert.equal(canPage('users'),role==='admin');
@@ -416,6 +418,7 @@ for(const [role,rights] of Object.entries(presets)){
   assert.doesNotMatch(body,/NaN|Infinity|undefined/,role+page);
   if(page==='settings')assert.equal(body.split('class="settings-actions"').length,3);
   if(!may('tasks.write'))assert.doesNotMatch(body,/data-act="(newtask|batch)"/);
+  if(!may('tools.write'))assert.doesNotMatch(body,/data-act="tool-(new|edit)"/);
   if(!may('templates.write'))assert.doesNotMatch(body,/data-act="(edittemplate|cloneTpl)"/);
   if(!may('quality.publish'))assert.doesNotMatch(body,/data-act="qa-(new|edit)"/);
   if(!may('lab.import'))assert.doesNotMatch(body,/data-act="lab-import"/);

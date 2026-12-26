@@ -307,9 +307,12 @@ function filtered() {
       rows.sort((a, b) => position(a) - position(b) || a.created - b.created);
       return rows;
     }
+    case 'tools':
+      return toolList().filter((t) => match(f.q, t.key, t.name, t.description) &&
+        restrict('kind', t.kind) && restrict('status', t.enabled));
     case 'templates':
       return S.templates.filter(
-        (t) => match(f.q, t.name, t.key, t.description) && restrict('status', t.enabled),
+        (t) => match(f.q, t.name, t.key, t.description) && restrict('tool', t.key) && restrict('status', t.enabled),
       );
     case 'alerts':
       return alerts().filter(
@@ -361,9 +364,14 @@ function filterbar() {
           ? pick('server', '全部节点', [['auto', '自动分配'], ...nodeChoices()])
           : '');
       break;
+    case 'tools':
+      placeholder = '搜索工具名称、Key 或描述';
+      extra = pick('kind', '全部调用方式', Object.entries(toolKinds)) +
+        pick('status', '全部状态', [['true', '已启用'], ['false', '已停用']]);
+      break;
     case 'templates':
       placeholder = '搜索模板或任务 Key';
-      extra = pick('status', '全部状态', [
+      extra = pick('tool', '全部工具', toolList().map((t) => [t.key, t.name])) + pick('status', '全部状态', [
         ['true', '可使用'],
         ['false', '已停用'],
       ]);
@@ -390,6 +398,8 @@ function contentOf(data) {
   switch (page) {
     case 'servers':
       return serverTable(data);
+    case 'tools':
+      return toolTable(data);
     case 'tasks':
     case 'queue':
       return taskTable(data);
@@ -437,7 +447,7 @@ function contentOf(data) {
     case 'templates':
       return !data.length
         ? noItems()
-        : `<div class="tpls">${data.map((t) => `<article class="box"><div class="boxhead">${ident(t.name, '任务 Key · ' + t.key, /vid|video/i.test(t.key) ? 'film' : 'photo')}${t.enabled ? chip('启用', 'green') : chip('停用')}</div><p>${esc(t.description || '未填写描述')}</p><div class="btnrow">${detailBtn('template', t.id)}${canPage('quality') ? btn('qa-spec', '标准', '', 'link', t.key) : ''}${can('templates.write') ? btn('edittemplate', '编辑', 'edit', 'bare', t.id) : ''}${t.enabled && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'light', t.id) : ''}</div></article>`).join('')}</div>`;
+        : `<div class="tpls">${data.map((t) => `<article class="box"><div class="boxhead">${ident(t.name, '任务 Key · ' + t.key, toolByKey(t.key)?.kind === 'worker' ? 'cube' : /vid|video/i.test(t.key) ? 'film' : 'photo')}${templateStatus(t)}</div><p>${esc(t.description || '未填写描述')}</p><div class="btnrow">${detailBtn('template', t.id)}${canPage('quality') ? btn('qa-spec', '标准', '', 'link', t.key) : ''}${can('templates.write') ? btn('edittemplate', '编辑', 'edit', 'bare', t.id) : ''}${usableTemplate(t) && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'light', t.id) : ''}</div></article>`).join('')}</div>`;
   }
 }
 function updateResultPage() {
@@ -465,6 +475,7 @@ function pageResults() {
 }
 function listing() {
   if (page === 'tasks' || page === 'queue') return taskWorkspace();
+  if (page === 'tools') return toolView();
   if (page === 'audit') return auditView();
   if (page === 'lab') return labView();
   if (page === 'users') return membersView();

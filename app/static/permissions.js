@@ -3,6 +3,7 @@
 // Display labels live here. The server supplies the presets, dependencies and effective permissions.
 const accessGroups = [
   ['tasks', '任务与调度', { read: '查看', write: '调度' }],
+  ['tools', '工具管理', { read: '查看', write: '注册与维护' }],
   ['templates', '任务模板', { read: '查看', write: '编辑' }],
   ['quality', '产出评测', { read: '查看', review: '复核', publish: '发布标准' }],
   ['lab', '回归测试', { read: '查看', run: '运行', import: '导入' }],
@@ -17,7 +18,7 @@ const roleHelp = {
   operator: '创建与调度任务、复核产出、运行回归并处理告警。',
   designer: '创建和维护任务模板，配置工具的默认参数。',
   tester: '制定评测标准、复核产出、导入轨迹和运行回归。',
-  ops: '维护服务器、查看任务和处理告警。节点令牌由管理员签发。',
+  ops: '注册工具、维护服务器、查看任务和处理告警。节点令牌由管理员签发。',
   viewer: '查看任务、模板、评测和回归结果。',
 };
 function canPage(k) {
@@ -38,6 +39,7 @@ function membersView() {
 }
 function roleOverview() {
   const entries = [
+    ['tools', toolList().filter((t) => t.enabled).length + ' 个已启用', '查看调用方式、输入参数和输出样例'],
     [
       'templates',
       S.templates.filter((t) => t.enabled).length + ' 个已启用',
@@ -70,7 +72,8 @@ function roleOverview() {
 }
 function visibleGuide() {
   const steps = [
-    ['templates.write', '任务模板', '创建模板，指定工具类型和默认参数。启用后即可供调度使用。'],
+    ['tools.write', '工具管理', '注册执行端已支持的工具，配置默认输入和输出样例，再到服务器管理绑定任务 Key。'],
+    ['templates.write', '任务模板', '从已注册的工具中选择一项，调整默认参数后保存为模板。'],
     [
       'tasks.read',
       '任务中心',

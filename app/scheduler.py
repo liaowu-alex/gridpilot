@@ -120,7 +120,7 @@ def _turn(queues, policy, credit):
     return chosen
 
 
-def _capabilities(nodes):
+def _capabilities(nodes, explicit):
     """按节点预先索引。自动分配预览使用在线节点中最高的适用类型偏好。"""
     by_node = {}
     best, any_type = {}, False
@@ -128,15 +128,24 @@ def _capabilities(nodes):
         if not node["online"] or not node["enabled"]:
             continue
         caps = {c["name"]: c["priority"] for c in node["capabilities"]}
-        by_node[node["id"]] = caps
-        if not caps:
-            any_type = True
+        # Empty configured capabilities are a wildcard for legacy jobs only.
+        # An empty intersection with the worker's local handlers is never one.
+        reported = node.get("reported_keys")
+        wildcard = not caps and reported is None
+        if reported is not None:
+            available = set(reported)
+            if caps:
+                caps = {k: weight for k, weight in caps.items() if k in available}
+            else:
+                caps = dict.fromkeys(available - explicit, 0)
+        by_node[node["id"]] = caps, wildcard
+        any_type |= wildcard
         for key, weight in caps.items():
             best[key] = max(weight, best.get(key, 0))
     return by_node, best, any_type
 
 
-def _match(task, by_node, best, any_type):
+def _match(task, explicit, by_node, best, any_type):
     if task.get("held"):
         return 0, "已暂停派发，恢复后重新计时"
     if not by_node:
@@ -144,10 +153,12 @@ def _match(task, by_node, best, any_type):
     if task["server"] is not None:
         if task["server"] not in by_node:
             return 0, "指定节点不在当前可用范围内"
-        best = by_node[task["server"]]
-        any_type = not best
-    if not any_type and task["key"] not in best:
-        return 0, "可用节点不支持该任务类型"
+        best, any_type = by_node[task["server"]]
+    if task["key"] not in best:
+        if task["key"] in explicit:
+            return 0, "暂无可用节点同时绑定并支持此任务 Key"
+        if not any_type:
+            return 0, "可用节点不支持该任务类型"
     return best.get(task["key"], 0), ""
 
 
@@ -204,13 +215,14 @@ class _Entry:
 
 
 def _entries(state, node, now, policy, products):
-    caps = _capabilities([node] if node is not None else state["servers"])
+    explicit = {t["key"] for t in state.get("tools", []) if not t.get("legacy")}
+    caps = _capabilities([node] if node is not None else state["servers"], explicit)
     # 新任务插入列表头；同秒入队时，较早提交者在倒序遍历时先出现。
     for serial, task in enumerate(reversed(state["tasks"])):
         if task["status"] != "queued":
             continue
         ident = task.get("product", DEFAULT_PRODUCT)
-        preference, blocked = _match(task, *caps)
+        preference, blocked = _match(task, explicit, *caps)
         if ident not in products:
             blocked = "产品未配置，请检查调度策略"
         entered = task.get("queued_at", task["created"])

@@ -3,12 +3,13 @@
 import math
 import random
 
-from . import scheduler
+from . import scheduler, tools
 
 
 def empty():
     return {
-        k: [] for k in ("servers", "tasks", "groups", "templates", "events", "metrics")
+        k: []
+        for k in ("servers", "tasks", "groups", "templates", "tools", "events", "metrics")
     }
 
 
@@ -461,5 +462,6 @@ def demo(now: int):
             group["created"], group["owner"], "创建主任务", group["id"], group["name"]
         )
     state["events"].sort(key=lambda r: r["at"], reverse=True)
+    tools.initialize(state, demo=True)
     state["metrics"] = _metrics(now, servers[:9])
     return state

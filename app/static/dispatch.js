@@ -296,7 +296,7 @@ function editPolicy() {
 async function dispatchAction(act, id) {
   // These buttons only copy text already visible to the current user.
   if (act === 'flow-copy' || act === 'flow-copy-key') {
-    if (!['tasks.read', 'quality.read', 'templates.read'].some(can)) return;
+    if (!['tasks.read', 'quality.read', 'templates.read', 'tools.read'].some(can)) return;
     const label = act === 'flow-copy' ? '任务 ID' : '任务 Key';
     try {
       await navigator.clipboard.writeText(id);

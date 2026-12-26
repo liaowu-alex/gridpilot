@@ -11,7 +11,7 @@
 
 比如，语音转写还在排队，视频转码又来了加急单，另一台服务器只会解析文档。GridPilot 先按任务类型和并发空位筛选，再按产品权重、加急资格和等待时间安排顺序。工具由服务器上的执行端调用，返回的结果按各自的标准验收。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/overview.png" alt="运行总览，展示在线服务器、排队任务、GPU 利用率与任务状态分布" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/overview.png" alt="运行总览，展示在线服务器、排队任务、GPU 利用率与任务状态分布" width="100%"></picture>
 
 [接入自己的工具](docs/WORKER-API.md) · [调度规则](docs/SCHEDULER.md) · [产出评测](docs/QUALITY.md) · [Agent 回归测试](docs/EVALS.md) · [使用指南](GUIDE.md)
 
@@ -32,6 +32,16 @@ python3 run.py --mode test
 
 在浏览器打开 `http://127.0.0.1:7311/`，新建测试库的管理员账号是 `ops_admin`。在登录页展开「在哪里查看测试账号？」可找到本机生成的初始密码文件。已有工作区沿用原账号和密码。
 
+## 从工具到任务模板
+
+以「文本统计」为例。运维员把工具登记为 `text.count`，在服务器上把这个 Key 对应到本地的 [`count_text` 函数](text_worker.py)，再给节点勾选「文本统计」。工具详情可以核对哪些服务器已绑定、哪些执行端上报了这个 Key，以及当前使用的评测标准。
+
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/tools.png" alt="工具管理，查看文本统计和图像工具的任务 Key、绑定服务器、模板和评测版本" width="100%"></picture>
+
+模板设计师在「新建模板」中选择「文本统计」，系统自动填入只读 Key 和默认 JSON。保存时可以调整输入，其他模板保持原样。截图里的文本统计工具按[接入指南](docs/WORKER-API.md)添加，初始测试库自带七个图像与视频工具。
+
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/template-tool.png" alt="在新建模板中选择文本统计，自动填入 text.count 和默认输入" width="100%"></picture>
+
 ## 从提交到验收
 
 ### 1. 展开主任务，逐项查看进度
@@ -40,7 +50,7 @@ python3 run.py --mode test
 
 这组海报同时用到文生图和放大工具，主任务行显示「2 种 Key」。展开后可以逐项核对每个子任务用的是 `txt2img` 还是 `upscale`。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/tasks.png" alt="任务中心展开冬日旅行海报套图，分列显示各子任务的名称、任务 ID、任务 Key 和进度" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/tasks.png" alt="任务中心展开冬日旅行海报套图，分列显示各子任务的名称、任务 ID、任务 Key 和进度" width="100%"></picture>
 
 ### 2. 看懂加急任务为什么还在排队
 
@@ -48,19 +58,19 @@ python3 run.py --mode test
 
 优先卡只在所属产品内生效。同一产品内，默认等待满 15 分钟的任务会进入等待保护，排在新到的优先卡任务之前。管理员可以调整权重和等待窗口。[查看调度算法](docs/SCHEDULER.md)
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/queue.png" alt="调度队列，展示产品权重、优先卡、等待提权和等待保护" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/queue.png" alt="调度队列，展示产品权重、优先卡、等待提权和等待保护" width="100%"></picture>
 
 ### 3. 看哪台服务器有空位
 
 先看服务器是否在线、支持哪些任务类型，还有几个并发空位。任务一直在等时，检查是否暂停派发、绑定了其他节点，或缺少能处理这种任务的执行端。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/servers.png" alt="服务器管理，展示 GPU 型号、利用率、运行任务数和最近心跳" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/servers.png" alt="服务器管理，展示 GPU 型号、利用率、运行任务数和最近心跳" width="100%"></picture>
 
 ### 4. 区分「执行成功」和「产出合格」
 
 在「评测中心 → 评测记录」搜索 `T-10373`。这张海报已经生成，但宽度只有 960 像素，低于要求的 1,024 像素。评测中心保留当时的标准版本、自动检查结果和人工意见，每次重试单独记录。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/quality-records.png" alt="评测中心按海报筛选，区分执行失败、待复核、未达标与合格" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/quality-records.png" alt="评测中心按海报筛选，区分执行失败、待复核、未达标与合格" width="100%"></picture>
 
 同样的检查也适用于结构化数据。[CPU 文本统计用例](tests/test_cpu_worker.py)要求返回字符数和非空行数。即使工具正常结束，少报一个字符也会被标记为未达标。
 
@@ -68,7 +78,7 @@ python3 run.py --mode test
 
 报销助手补全费用时，把已经确认的日期从 5 月 3 日改成了 5 月 5 日。在「回归测试」运行一组用例后，点「原有退步」查看变动字段和调用路径。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/regression.png" alt="回归测试，两版通过数相同，候选版因改动受保护日期而被阻断" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/regression.png" alt="回归测试，两版通过数相同，候选版因改动受保护日期而被阻断" width="100%"></picture>
 
 评测自己的 Skill、工具或多 Agent 流程时，先[采集运行轨迹](docs/CAPTURE.md)，再[导入两版记录](docs/EVALS.md)，对照输入、调用顺序和最终输出。
 
@@ -76,13 +86,15 @@ python3 run.py --mode test
 
 从管理员、调度员、模板设计师、测试员、运维员、观察员六个岗位开始，再按成员调整。例如，给模板设计师单独开放「服务器查看」，就能看负载，同时保留对节点配置和令牌管理的限制。管理员可以查到谁在何时调整了权限、为什么改和变更结果。
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/roles.png" alt="角色权限，展示六个岗位在任务、模板、评测、回归与服务器上的默认授权" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@2cc13ad257d99bc6904b201a48450b2e007996ae/docs/screenshots/roles.png" alt="角色权限，展示六个岗位在任务、模板、评测、回归与服务器上的默认授权" width="100%"></picture>
 
 ## 让服务器执行自己的工具
 
-1. 运行 `python3 run.py --mode live --env dev`，在本机打开 `http://127.0.0.1:7312/` 并创建首个管理员。按任务类型登记服务器、配置并发上限，签发独立的节点令牌。
-2. 按 [Worker API](docs/WORKER-API.md) 连接现有程序。执行端负责发送心跳、领取匹配的任务、调用工具和回报结果。CPU 文本处理可以参考[完整测试代码](tests/test_cpu_worker.py)。使用 ComfyUI 时可直接配置随附的 [worker.py](WORKER.md)。
-3. 按工具建立[评测标准](docs/QUALITY.md)，再提交一条自定义任务，核对任务 ID、任务 Key、进度、返回值和评测结论。
+1. 运行 `python3 run.py --mode live --env dev`，打开 [本地开发工作区](http://127.0.0.1:7312/) 并创建管理员。在「工具管理」登记名称、Key、调用方式、默认输入和输出样例。
+2. 在「服务器管理」勾选该工具并签发节点令牌。按 [Worker API](docs/WORKER-API.md) 启动 [CPU 文本执行端](text_worker.py) 或 [ComfyUI 执行端](WORKER.md)。实际程序和工作流由执行端在本机配置。
+3. 在工具详情中建立并试评[评测标准](docs/QUALITY.md)，用模板提交任务。按任务 ID 查进度和验收结果，按 Key 查同类调用。
+
+**升级已有工作区时**，首次注册或编辑工具后，新建模板和新提交的任务都需要使用已登记且启用的 Key。请先检查旧工具和节点绑定，详见[升级说明](GUIDE.md#工具管理与旧工作区)。
 
 默认服务只监听本机，使用 Flask 开发服务器和 SQLite，适合本地试用与小规模验证。不要将开发服务器直接暴露到公网。跨机接入请使用 HTTPS，妥善保管节点令牌。[环境与权限说明](GUIDE.md#选择环境)
 

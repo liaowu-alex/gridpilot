@@ -96,6 +96,10 @@ function auditPermission(key) {
 }
 const auditLabels = {
   username: '账号',
+  key: '任务 Key',
+  kind: '调用方式',
+  legacy: '兼容模式',
+  name: '名称',
   role: '角色',
   active: '账号状态',
   permissions: '权限',
@@ -134,6 +138,8 @@ function auditValue(k, v) {
   if (k === 'decision')
     return { pass: '合格', fail: '未达标', review: '待复核', unrated: '未评测' }[v] || v;
   if (k === 'role') return roles[v] || v;
+  if (k === 'kind') return toolKinds[v] || v;
+  if (k === 'legacy') return v ? '兼容旧版' : '显式绑定';
   if (k === 'custom') return v ? '个人调整' : '角色默认';
   if (k === 'active') return v ? '启用' : '停用';
   if (k === 'priority') return prios[v] || v;

@@ -117,6 +117,13 @@
       "source_requirements": [
         "REQ-014"
       ]
+    },
+    {
+      "id": "F-014",
+      "title": "登记工具、绑定节点并按 Key 派发和评测",
+      "source_requirements": [
+        "REQ-015"
+      ]
     }
   ],
   "tasks": [
@@ -979,6 +986,92 @@
       "test_doc_status": "written",
       "retry_count": 0,
       "notes": "D-007 · 同源配对、同步播放与独立评测已验收，详见 test-T-013.md。"
+    },
+    {
+      "id": "T-014",
+      "title": "登记工具、绑定节点并按 Key 派发和评测",
+      "type": "integration",
+      "description": "运维员登记工具并绑定可用节点，模板设计师直接选工具。用文本统计执行端验证提交、领取、回报和按标准评测。",
+      "source_feature": "F-014",
+      "acceptanceCriteria": [
+        "[AC-1501] 在当前工作区登记工具名称、唯一且不可改的 Key、调用方式、默认输入和输出示例。旧工作区保留已有 Key 和历史记录。",
+        "[AC-1502] 新建模板时选择工具，自动带入只读 Key 和可修改的默认输入。用模板或自定义工具提交后，任务保留本次参数并获得独立 ID。",
+        "[AC-1503] 新登记工具只派给明确绑定该 Key 的节点。执行端声明本地工具清单时，派发范围限于两边都支持的 Key。实际调用由执行端的本地映射决定。",
+        "[AC-1504] 执行端按任务 ID 和轮次回报结果，评测中心用该 Key 在领取时选定的标准判定产出。输出示例仅说明格式。",
+        "[AC-1505] 查看、维护工具与管理节点分别授权，变更可追溯。停用后禁止新建关联模板、提交和重试，已提交的任务可继续处理，历史结果可查。"
+      ],
+      "technicalChecks": [
+        "[API-009-TC1] 升级时从旧模板和节点能力提取 Key，不从历史任务采集参数。仅从节点获得的条目需同时具备服务器查看权限才能看见。首次注册工具或保存旧条目后，新模板、新任务和新增节点绑定均须使用已登记且启用的工具。未编辑的旧条目仍按原有方式匹配节点。",
+        "[API-009-TC2] 模板存一份可编辑的默认输入，提交时再存一份任务输入。模板 Key 与提交 Key 必须一致。工具的调用方式只用于说明如何接入，服务端不根据模板内容启动程序。",
+        "[API-009-TC3] 对新登记的工具，调度预览与领取都要求节点显式绑定该 Key。执行端声明的可用 Key 只能缩小范围。普通执行端按本地处理函数表调用，ComfyUI 执行端按 `workflows` 查找工作流并校验参数。见[接入说明](WORKER-API.md)和[工作流配置](../WORKER.md)。",
+        "[API-009-TC4] 领取时按 Key 固定评测版本。上报时核对节点、任务 ID 和轮次，按[已发布规则](QUALITY.md)判断结果。实际输出与登记时的示例分别保存。",
+        "[API-009-TC5] `tools.write` 依赖 `tools.read`。模板设计师可读取可选工具，查看节点仍需 `servers.read`，绑定工具另需 `servers.write`。停用阻止新调用和重试，不删除队列、运行记录或旧评测。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-008",
+        "T-009",
+        "T-010",
+        "T-011"
+      ],
+      "priority": 14,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-015 注册工具并按任务 Key 调用"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-009 工具登记与派发 · REQ-015"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "工具管理与模板选用"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/",
+        "worker.py",
+        "text_worker.py",
+        "tests/",
+        "docs/",
+        "README.md",
+        "README.en.md",
+        "GUIDE.md",
+        "WORKER.md"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test_tool*.py'",
+          "cwd": ".",
+          "expected": "登记、授权、兼容和匹配测试通过。"
+        },
+        {
+          "command": "python3 -B -m unittest discover -s tests -p test_cpu_worker.py",
+          "cwd": ".",
+          "expected": "文本统计任务通过明确绑定的节点回报，评测区分正确和错误输出。"
+        },
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        },
+        {
+          "command": "node --test tests/media_sync.cjs",
+          "cwd": ".",
+          "expected": "同步、异常和清理测试通过。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "已通过目录权限、旧库升级、模板选用、节点绑定、独立 CPU 进程联调和评测回归。详见 .sdd/test-reports/test-T-014.md。"
     }
   ],
   "schema_version": 2

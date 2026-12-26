@@ -34,6 +34,8 @@ _LABELS = {
     "server.delete": "删除节点",
     "token.issue": "签发节点令牌",
     "token.revoke": "撤销节点令牌",
+    "tool.create": "注册工具",
+    "tool.update": "编辑工具",
     "template.create": "创建模板",
     "template.update": "编辑模板",
     "template.delete": "删除模板",
@@ -67,7 +69,9 @@ _FIELDS = {
     "vram": "显存",
     "slots": "并发数",
     "capabilities": "支持类型",
-    "key": "任务类型",
+    "key": "任务 Key",
+    "kind": "调用方式",
+    "output": "输出样例",
     "description": "描述",
     "input": "输入参数",
     "priority": "优先级",
@@ -84,6 +88,7 @@ _FIELDS = {
 _SAFE = {
     "server": ("enabled", "slots", "vram"),
     "template": ("enabled",),
+    "tool": ("enabled", "kind", "legacy"),
     "task": (
         "status",
         "attempt",
@@ -263,7 +268,7 @@ def begin(con, state):
             entry["target"] = ident
             entry["before"] = _snapshot(rows[ident], kind)
             # Compare submitted fields in memory. Never serialize their raw contents.
-            if verb == "update" and kind in ("template", "server"):
+            if verb == "update" and kind in ("template", "server", "tool"):
                 g.audit_original = {k: rows[ident].get(k) for k in _FIELDS if k in data}
     elif action == "media.bind":
         entry["target"] = _identifier(request.view_args["record_id"]) or "评测素材"
@@ -347,7 +352,7 @@ def finish(con, state, entry):
         else:
             row = _rows(state, kind, {entry["target"]}).get(entry["target"], {})
         entry["after"] = _snapshot(row, kind)
-        if verb == "update" and kind in ("template", "server"):
+        if verb == "update" and kind in ("template", "server", "tool"):
             changed = [
                 _FIELDS[k] for k, old in g.audit_original.items() if row.get(k) != old
             ]
