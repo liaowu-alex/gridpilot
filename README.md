@@ -1,0 +1,96 @@
+**简体中文** · [English](README.en.md)
+
+# GridPilot
+
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Flask 3.1](https://img.shields.io/badge/Flask-3.1-20232A?logo=flask&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-local-035A8B?logo=sqlite&logoColor=white)
+![ComfyUI](https://img.shields.io/badge/ComfyUI-worker-4053D7)
+
+**GridPilot 是面向小型 AI 团队的 GPU 任务调度与产出评测平台。** 用它管理多台 ComfyUI 节点，安排不同产品的任务顺序，再按交付标准检查每次生成的结果。
+
+一套海报要出四张，三张已经开跑，最后一张还在排队。哪台机器能接手？加急的任务会排到哪里？海报生成成功了，尺寸却不对，谁来验收？在 GridPilot 里，可以从服务器负载一路查到单个任务的执行记录和复核意见。
+
+![运行总览，展示在线服务器、排队任务、GPU 利用率与任务状态分布](docs/screenshots/overview.png)
+
+[使用指南](GUIDE.md) · [接入 ComfyUI](WORKER.md) · [调度规则](docs/SCHEDULER.md) · [产出评测](docs/QUALITY.md) · [Agent 回归测试](docs/EVALS.md)
+
+## 先在本机试一遍
+
+演示模式自带模拟节点、任务和评测样例。**无需 GPU、模型或 ComfyUI。** 以下截图均来自演示工作区，图上的负载和成功率是示例数据。
+
+在 macOS 或 Linux 上准备 Python 3.11 或更高版本，运行以下命令。
+
+```sh
+git clone https://github.com/liaowu-alex/gridpilot.git
+cd gridpilot
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 run.py --mode demo
+```
+
+打开[演示工作区](http://127.0.0.1:7311/)，用账号 `Alex` 登录。初始密码由本机首次启动时生成，见 `instance/demo-accounts.txt`。这个文件请留在本机。
+
+## 从提交到验收
+
+### 1. 展开一套海报，查到每张图的进度
+
+在「任务中心」搜索 **冬日旅行**，展开「冬日旅行海报套图」。主任务汇总进度，四张图分别有自己的任务编号、状态、执行节点和评测结果。要排查「雪原旅行海报」，直接搜索 `T-10482` 就能找到它和所属的主任务。
+
+![任务中心展开冬日旅行海报套图，显示四个子任务的进度和编号](docs/screenshots/tasks.png)
+
+### 2. 看懂加急任务为什么还在排队
+
+默认策略把 P1、P2、P3 三档产品的启动机会按 **5 ∶ 3 ∶ 2** 分配，前提是三档都有当前节点能执行的任务。权重统计启动次数，实际占用的 GPU 时间取决于任务时长。
+
+优先卡只在所属产品内生效。同一产品内，默认等待满 15 分钟的任务会进入等待保护，排在新到的优先卡任务之前。管理员可以调整权重和等待窗口。[查看调度算法](docs/SCHEDULER.md)
+
+![调度队列，展示产品权重、优先卡、等待提权和等待保护](docs/screenshots/queue.png)
+
+### 3. 看哪台服务器有空位
+
+按状态、区域或 GPU 型号查找节点，检查最近心跳、负载和可用并发。如果任务一直排队，先核对节点是否在线、能否执行该工作流，再检查是否暂停派发或指定了其他节点。
+
+![服务器管理，展示 GPU 型号、利用率、运行任务数和最近心跳](docs/screenshots/servers.png)
+
+### 4. 区分「执行成功」和「产出合格」
+
+打开[海报评测样例](http://127.0.0.1:7311/admin/evaluations?task=T-10373&attempt=1)。这次生成已经完成，但要求宽度是 1,024 像素，实际只有 960 像素。评测中心会保留当时的标准版本、自动检查结果和人工意见，重试时另存一轮记录。
+
+![评测中心按海报筛选，区分执行失败、待复核、未达标与合格](docs/screenshots/quality-records.png)
+
+图生视频也可以人工复核。同组任务使用同一张原图时，符合配对条件的两段视频共用时间轴，可以同步播放、暂停和拖动。帧率相同时支持逐帧查看，结论分别保存。[查看配对条件](docs/acceptance/F-013.md)
+
+### 5. 改完提示词，检查旧功能有没有受影响
+
+在「回归测试」运行内置示例。两版都是 **7 项通过 6 项**，但新版补上了费用，又把原来确认过的日期从 5 月 3 日改成了 5 月 5 日。点开「原有退步」就能看到出错字段，继续检查调用路径和各项规则。
+
+![回归测试，两版通过数相同，候选版因改动受保护日期而被阻断](docs/screenshots/regression.png)
+
+示例使用本地规则，不调用模型。评测自己的 Skill、工具或多 Agent 流程时，先[采集运行轨迹](docs/CAPTURE.md)，再[导入两版记录](docs/EVALS.md)，对照输入、调用顺序和最终输出。
+
+### 6. 按岗位授权，保留变更记录
+
+从管理员、调度员、模板设计师、测试员、运维员、观察员六个岗位开始，再按成员调整。例如，给模板设计师单独开放「服务器查看」，就能看负载，同时保留对节点配置和令牌管理的限制。管理员可以查到谁在何时调整了权限、为什么改和变更结果。
+
+![角色权限，展示六个岗位在任务、模板、评测、回归与服务器上的默认授权](docs/screenshots/roles.png)
+
+## 接入真实工作流
+
+1. 运行 `python3 run.py --mode live --env dev`，打开[开发环境](http://127.0.0.1:7312/)并创建首个管理员。开发、测试和生产环境各有自己的账号、节点、策略与数据。
+2. 在 ComfyUI 验证一份工作流，导出 API 格式的 JSON。按[执行端指南](WORKER.md)登记节点、映射参数、签发令牌并启动 `worker.py`。执行端主动领取任务，默认逐项执行。
+3. 提交一条测试任务，检查心跳、执行结果和素材回传。真实工作区需要按工具建立[评测标准](docs/QUALITY.md)。
+
+默认服务只监听本机，使用 Flask 开发服务器和 SQLite，适合本地试用与小规模验证。不要将开发服务器直接暴露到公网。跨机接入请使用 HTTPS，妥善保管节点令牌。[环境与权限说明](GUIDE.md#选择环境)
+
+## 测试与文档
+
+```sh
+python3 -m unittest discover -s tests -v
+node --test tests/media_sync.cjs
+```
+
+建议安装 Node.js 22 或更新版本，以覆盖页面渲染和同步播放测试。启动演示无需 Node.js。
+
+[使用指南](GUIDE.md) · [验收手册](docs/acceptance/README.md) · [数据迁移](docs/MIGRATION.md) · [项目来源与示例素材](NOTICE.md)

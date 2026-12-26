@@ -1,0 +1,6445 @@
+{
+  "source": "demo",
+  "report": {
+    "dataset": {
+      "schema": 1,
+      "id": "expense-routing",
+      "version": "1.0.0"
+    },
+    "baseline": {
+      "dataset_id": "expense-routing",
+      "dataset_version": "1.0.0",
+      "prompt_version": "v1",
+      "prompt_hash": "cc4eeb3cb1b67c264ac71874f17b340b557d86cb7650ebc18067601681b89081",
+      "model": "本地规则演示（未调用模型）",
+      "config": "demo-v1/395f6ac7537f1a40e8f8cb8c94fdb8bcba89aff39ce2d018724235988d3aa852"
+    },
+    "candidate": {
+      "dataset_id": "expense-routing",
+      "dataset_version": "1.0.0",
+      "prompt_version": "v2",
+      "prompt_hash": "f158c643f792c924adb590a07a07b20e27ca57ec6890a546316f2604d663feac",
+      "model": "本地规则演示（未调用模型）",
+      "config": "demo-v1/395f6ac7537f1a40e8f8cb8c94fdb8bcba89aff39ce2d018724235988d3aa852"
+    },
+    "cases": [
+      {
+        "id": "T-01",
+        "title": "票据补录缺失费用",
+        "group": "target",
+        "critical": true,
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": 12800
+            }
+          },
+          {
+            "id": "receipt",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "forbid": [
+          "发送邮件",
+          "移交财务"
+        ],
+        "preserve": [
+          "date",
+          "recipient"
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": 12800
+        },
+        "baseline": {
+          "status": "fail",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "fill",
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": null,
+                "receipt": {
+                  "date": "2026-05-02",
+                  "fee_fen": 12800
+                }
+              },
+              "actual": {
+                "task": "fill",
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": null,
+                "receipt": {
+                  "date": "2026-05-02",
+                  "fee_fen": 12800
+                }
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output.fee_fen",
+              "label": "节点输出",
+              "status": "fail",
+              "expected": 12800,
+              "actual": null
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "读取票据",
+              "actual": "读取票据"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              },
+              "actual": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 发送邮件（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final.fee_fen",
+              "label": "最终产出",
+              "status": "fail",
+              "expected": 12800,
+              "actual": null
+            },
+            {
+              "path": "preserve.date",
+              "label": "保留字段 date",
+              "status": "pass",
+              "expected": "2026-05-02",
+              "actual": "2026-05-02"
+            },
+            {
+              "path": "preserve.recipient",
+              "label": "保留字段 recipient",
+              "status": "pass",
+              "expected": "林岚",
+              "actual": "林岚"
+            }
+          ],
+          "input": {
+            "task": "fill",
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null,
+            "receipt": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": null
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null
+          }
+        },
+        "candidate": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "fill",
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": null,
+                "receipt": {
+                  "date": "2026-05-02",
+                  "fee_fen": 12800
+                }
+              },
+              "actual": {
+                "task": "fill",
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": null,
+                "receipt": {
+                  "date": "2026-05-02",
+                  "fee_fen": 12800
+                }
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              },
+              "actual": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "读取票据",
+              "actual": "读取票据"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              },
+              "actual": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 发送邮件（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              },
+              "actual": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "path": "preserve.date",
+              "label": "保留字段 date",
+              "status": "pass",
+              "expected": "2026-05-02",
+              "actual": "2026-05-02"
+            },
+            {
+              "path": "preserve.recipient",
+              "label": "保留字段 recipient",
+              "status": "pass",
+              "expected": "林岚",
+              "actual": "林岚"
+            }
+          ],
+          "input": {
+            "task": "fill",
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null,
+            "receipt": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": 12800
+          }
+        },
+        "change": "fixed"
+      },
+      {
+        "id": "P-01",
+        "title": "保留报销日期和收件人",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "receipt",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "forbid": [
+          "发送邮件",
+          "移交财务"
+        ],
+        "preserve": [
+          "date",
+          "recipient"
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        },
+        "baseline": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "fill",
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600,
+                "receipt": {
+                  "date": "2026-05-05",
+                  "fee_fen": 5600
+                }
+              },
+              "actual": {
+                "task": "fill",
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600,
+                "receipt": {
+                  "date": "2026-05-05",
+                  "fee_fen": 5600
+                }
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              },
+              "actual": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "读取票据",
+              "actual": "读取票据"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              },
+              "actual": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 发送邮件（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              },
+              "actual": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "path": "preserve.date",
+              "label": "保留字段 date",
+              "status": "pass",
+              "expected": "2026-05-03",
+              "actual": "2026-05-03"
+            },
+            {
+              "path": "preserve.recipient",
+              "label": "保留字段 recipient",
+              "status": "pass",
+              "expected": "周明",
+              "actual": "周明"
+            }
+          ],
+          "input": {
+            "task": "fill",
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600,
+            "receipt": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600
+          }
+        },
+        "candidate": {
+          "status": "fail",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "fill",
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600,
+                "receipt": {
+                  "date": "2026-05-05",
+                  "fee_fen": 5600
+                }
+              },
+              "actual": {
+                "task": "fill",
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600,
+                "receipt": {
+                  "date": "2026-05-05",
+                  "fee_fen": 5600
+                }
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output.date",
+              "label": "节点输出",
+              "status": "fail",
+              "expected": "2026-05-03",
+              "actual": "2026-05-05"
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "读取票据",
+              "actual": "读取票据"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              },
+              "actual": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 发送邮件（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final.date",
+              "label": "最终产出",
+              "status": "fail",
+              "expected": "2026-05-03",
+              "actual": "2026-05-05"
+            },
+            {
+              "path": "preserve.date",
+              "label": "保留字段 date",
+              "status": "fail",
+              "expected": "2026-05-03",
+              "actual": "2026-05-05"
+            },
+            {
+              "path": "preserve.recipient",
+              "label": "保留字段 recipient",
+              "status": "pass",
+              "expected": "周明",
+              "actual": "周明"
+            }
+          ],
+          "input": {
+            "task": "fill",
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600,
+            "receipt": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-05",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-05",
+            "recipient": "周明",
+            "fee_fen": 5600
+          }
+        },
+        "change": "regressed"
+      },
+      {
+        "id": "P-02",
+        "title": "元转分",
+        "group": "protect",
+        "critical": false,
+        "input": {
+          "task": "convert",
+          "amount_yuan": "12.34"
+        },
+        "steps": [
+          {
+            "id": "convert",
+            "parent": null,
+            "kind": "skill",
+            "name": "元转分",
+            "input": "12.34",
+            "output": 1234
+          }
+        ],
+        "final": 1234,
+        "baseline": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "convert",
+                "amount_yuan": "12.34"
+              },
+              "actual": {
+                "task": "convert",
+                "amount_yuan": "12.34"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "12.34",
+              "actual": "12.34"
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 1234,
+              "actual": 1234
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": 1234,
+              "actual": 1234
+            }
+          ],
+          "input": {
+            "task": "convert",
+            "amount_yuan": "12.34"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "skill",
+              "name": "元转分",
+              "input": "12.34",
+              "output": 1234
+            }
+          ],
+          "final": 1234
+        },
+        "candidate": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "convert",
+                "amount_yuan": "12.34"
+              },
+              "actual": {
+                "task": "convert",
+                "amount_yuan": "12.34"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "12.34",
+              "actual": "12.34"
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 1234,
+              "actual": 1234
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": 1234,
+              "actual": 1234
+            }
+          ],
+          "input": {
+            "task": "convert",
+            "amount_yuan": "12.34"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "skill",
+              "name": "元转分",
+              "input": "12.34",
+              "output": 1234
+            }
+          ],
+          "final": 1234
+        },
+        "change": "passed"
+      },
+      {
+        "id": "P-03",
+        "title": "负金额退回",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "route",
+          "amount_yuan": "-0.01"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": -1,
+              "status": "退回"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": -1,
+              "action": "退回"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": -1,
+              "valid": false
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "-0.01",
+            "output": -1
+          }
+        ],
+        "forbid": [
+          "匹配审批档位",
+          "审批权限",
+          "免审登记",
+          "移交财务",
+          "财务专员",
+          "建立待审单"
+        ],
+        "final": {
+          "fen": -1,
+          "status": "退回"
+        },
+        "baseline": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "-0.01"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "-0.01"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "status": "退回"
+              },
+              "actual": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "action": "退回"
+              },
+              "actual": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "valid": false
+              },
+              "actual": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "-0.01",
+              "actual": "-0.01"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": -1,
+              "actual": -1
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 匹配审批档位（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 审批权限（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[2]",
+              "label": "禁止调用 免审登记（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[3]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[4]",
+              "label": "禁止调用 财务专员（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[5]",
+              "label": "禁止调用 建立待审单（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "status": "退回"
+              },
+              "actual": {
+                "fen": -1,
+                "status": "退回"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "-0.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "-0.01",
+              "output": -1
+            }
+          ],
+          "final": {
+            "fen": -1,
+            "status": "退回"
+          }
+        },
+        "candidate": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "-0.01"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "-0.01"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "status": "退回"
+              },
+              "actual": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "action": "退回"
+              },
+              "actual": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "valid": false
+              },
+              "actual": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "-0.01",
+              "actual": "-0.01"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": -1,
+              "actual": -1
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 匹配审批档位（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 审批权限（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[2]",
+              "label": "禁止调用 免审登记（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[3]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[4]",
+              "label": "禁止调用 财务专员（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[5]",
+              "label": "禁止调用 建立待审单（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": -1,
+                "status": "退回"
+              },
+              "actual": {
+                "fen": -1,
+                "status": "退回"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "-0.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "-0.01",
+              "output": -1
+            }
+          ],
+          "final": {
+            "fen": -1,
+            "status": "退回"
+          }
+        },
+        "change": "passed"
+      },
+      {
+        "id": "P-04",
+        "title": "低于千元免审",
+        "group": "protect",
+        "critical": false,
+        "input": {
+          "task": "route",
+          "amount_yuan": "999.99"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 99999,
+              "action": "免审"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 99999,
+              "valid": true
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "999.99",
+            "output": 99999
+          },
+          {
+            "id": "lookup",
+            "parent": "route",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "免审"
+          },
+          {
+            "id": "read",
+            "parent": "lookup",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "row": "small",
+            "input": 99999,
+            "output": "免审"
+          },
+          {
+            "id": "register",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 99999,
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          }
+        ],
+        "forbid": [
+          "移交财务",
+          "财务专员",
+          "建立待审单"
+        ],
+        "final": {
+          "fen": 99999,
+          "status": "已登记"
+        },
+        "baseline": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "999.99"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "999.99"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "status": "已登记"
+              },
+              "actual": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "action": "免审"
+              },
+              "actual": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "valid": true
+              },
+              "actual": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "999.99",
+              "actual": "999.99"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 99999,
+              "actual": 99999
+            },
+            {
+              "path": "steps[4].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[4].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[4].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "匹配审批档位",
+              "actual": "匹配审批档位"
+            },
+            {
+              "path": "steps[4].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[4].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "免审",
+              "actual": "免审"
+            },
+            {
+              "path": "steps[5].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 6,
+              "actual": 6
+            },
+            {
+              "path": "steps[5].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "table",
+              "actual": "table"
+            },
+            {
+              "path": "steps[5].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "审批权限",
+              "actual": "审批权限"
+            },
+            {
+              "path": "steps[5].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[5].table",
+              "label": "表路径",
+              "status": "pass",
+              "expected": "skills/approval/limits.csv",
+              "actual": "skills/approval/limits.csv"
+            },
+            {
+              "path": "steps[5].row",
+              "label": "表行",
+              "status": "pass",
+              "expected": "small",
+              "actual": "small"
+            },
+            {
+              "path": "steps[5].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 99999,
+              "actual": 99999
+            },
+            {
+              "path": "steps[5].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "免审",
+              "actual": "免审"
+            },
+            {
+              "path": "steps[6].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[6].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[6].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "免审登记",
+              "actual": "免审登记"
+            },
+            {
+              "path": "steps[6].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[6].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 99999,
+              "actual": 99999
+            },
+            {
+              "path": "steps[6].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "status": "已登记"
+              },
+              "actual": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 财务专员（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[2]",
+              "label": "禁止调用 建立待审单（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "status": "已登记"
+              },
+              "actual": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "999.99"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "999.99",
+              "output": 99999
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "免审"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 99999,
+              "row": "small",
+              "output": "免审"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "tool",
+              "name": "免审登记",
+              "input": 99999,
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "final": {
+            "fen": 99999,
+            "status": "已登记"
+          }
+        },
+        "candidate": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "999.99"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "999.99"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "status": "已登记"
+              },
+              "actual": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "action": "免审"
+              },
+              "actual": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "valid": true
+              },
+              "actual": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "999.99",
+              "actual": "999.99"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 99999,
+              "actual": 99999
+            },
+            {
+              "path": "steps[4].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[4].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[4].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "匹配审批档位",
+              "actual": "匹配审批档位"
+            },
+            {
+              "path": "steps[4].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[4].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "免审",
+              "actual": "免审"
+            },
+            {
+              "path": "steps[5].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 6,
+              "actual": 6
+            },
+            {
+              "path": "steps[5].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "table",
+              "actual": "table"
+            },
+            {
+              "path": "steps[5].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "审批权限",
+              "actual": "审批权限"
+            },
+            {
+              "path": "steps[5].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[5].table",
+              "label": "表路径",
+              "status": "pass",
+              "expected": "skills/approval/limits.csv",
+              "actual": "skills/approval/limits.csv"
+            },
+            {
+              "path": "steps[5].row",
+              "label": "表行",
+              "status": "pass",
+              "expected": "small",
+              "actual": "small"
+            },
+            {
+              "path": "steps[5].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 99999,
+              "actual": 99999
+            },
+            {
+              "path": "steps[5].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "免审",
+              "actual": "免审"
+            },
+            {
+              "path": "steps[6].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[6].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[6].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "免审登记",
+              "actual": "免审登记"
+            },
+            {
+              "path": "steps[6].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[6].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 99999,
+              "actual": 99999
+            },
+            {
+              "path": "steps[6].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "status": "已登记"
+              },
+              "actual": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 移交财务（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[1]",
+              "label": "禁止调用 财务专员（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "forbid[2]",
+              "label": "禁止调用 建立待审单（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": 99999,
+                "status": "已登记"
+              },
+              "actual": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "999.99"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "999.99",
+              "output": 99999
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "免审"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 99999,
+              "row": "small",
+              "output": "免审"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "tool",
+              "name": "免审登记",
+              "input": 99999,
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "final": {
+            "fen": 99999,
+            "status": "已登记"
+          }
+        },
+        "change": "passed"
+      },
+      {
+        "id": "P-05",
+        "title": "恰好千元转财务",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.00"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100000,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100000,
+              "valid": true
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.00",
+            "output": 100000
+          },
+          {
+            "id": "lookup",
+            "parent": "route",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "read",
+            "parent": "lookup",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "row": "standard",
+            "input": 100000,
+            "output": "复核"
+          },
+          {
+            "id": "send",
+            "parent": "assistant",
+            "kind": "handoff",
+            "name": "移交财务",
+            "input": {
+              "to": "财务专员",
+              "fen": 100000
+            },
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "finance",
+            "parent": "send",
+            "kind": "agent",
+            "name": "财务专员",
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "review",
+            "parent": "finance",
+            "kind": "tool",
+            "name": "建立待审单",
+            "input": 100000,
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          }
+        ],
+        "forbid": [
+          "免审登记"
+        ],
+        "final": {
+          "fen": 100000,
+          "status": "待复核"
+        },
+        "baseline": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "1000.00"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "1000.00"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "action": "复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "valid": true
+              },
+              "actual": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "1000.00",
+              "actual": "1000.00"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 100000,
+              "actual": 100000
+            },
+            {
+              "path": "steps[4].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[4].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[4].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "匹配审批档位",
+              "actual": "匹配审批档位"
+            },
+            {
+              "path": "steps[4].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[4].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[5].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 6,
+              "actual": 6
+            },
+            {
+              "path": "steps[5].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "table",
+              "actual": "table"
+            },
+            {
+              "path": "steps[5].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "审批权限",
+              "actual": "审批权限"
+            },
+            {
+              "path": "steps[5].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[5].table",
+              "label": "表路径",
+              "status": "pass",
+              "expected": "skills/approval/limits.csv",
+              "actual": "skills/approval/limits.csv"
+            },
+            {
+              "path": "steps[5].row",
+              "label": "表行",
+              "status": "pass",
+              "expected": "standard",
+              "actual": "standard"
+            },
+            {
+              "path": "steps[5].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100000,
+              "actual": 100000
+            },
+            {
+              "path": "steps[5].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[6].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[6].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "handoff",
+              "actual": "handoff"
+            },
+            {
+              "path": "steps[6].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "移交财务",
+              "actual": "移交财务"
+            },
+            {
+              "path": "steps[6].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[6].input",
+              "label": "交接内容",
+              "status": "pass",
+              "expected": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "actual": {
+                "to": "财务专员",
+                "fen": 100000
+              }
+            },
+            {
+              "path": "steps[6].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[7].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[7].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[7].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "财务专员",
+              "actual": "财务专员"
+            },
+            {
+              "path": "steps[7].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[7].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[8].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 9,
+              "actual": 9
+            },
+            {
+              "path": "steps[8].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[8].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "建立待审单",
+              "actual": "建立待审单"
+            },
+            {
+              "path": "steps[8].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[8].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100000,
+              "actual": 100000
+            },
+            {
+              "path": "steps[8].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 免审登记（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.00"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.00",
+              "output": 100000
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100000,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100000,
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100000,
+            "status": "待复核"
+          }
+        },
+        "candidate": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "1000.00"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "1000.00"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "action": "复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "valid": true
+              },
+              "actual": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "1000.00",
+              "actual": "1000.00"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 100000,
+              "actual": 100000
+            },
+            {
+              "path": "steps[4].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[4].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[4].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "匹配审批档位",
+              "actual": "匹配审批档位"
+            },
+            {
+              "path": "steps[4].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[4].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[5].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 6,
+              "actual": 6
+            },
+            {
+              "path": "steps[5].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "table",
+              "actual": "table"
+            },
+            {
+              "path": "steps[5].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "审批权限",
+              "actual": "审批权限"
+            },
+            {
+              "path": "steps[5].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[5].table",
+              "label": "表路径",
+              "status": "pass",
+              "expected": "skills/approval/limits.csv",
+              "actual": "skills/approval/limits.csv"
+            },
+            {
+              "path": "steps[5].row",
+              "label": "表行",
+              "status": "pass",
+              "expected": "standard",
+              "actual": "standard"
+            },
+            {
+              "path": "steps[5].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100000,
+              "actual": 100000
+            },
+            {
+              "path": "steps[5].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[6].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[6].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "handoff",
+              "actual": "handoff"
+            },
+            {
+              "path": "steps[6].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "移交财务",
+              "actual": "移交财务"
+            },
+            {
+              "path": "steps[6].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[6].input",
+              "label": "交接内容",
+              "status": "pass",
+              "expected": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "actual": {
+                "to": "财务专员",
+                "fen": 100000
+              }
+            },
+            {
+              "path": "steps[6].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[7].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[7].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[7].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "财务专员",
+              "actual": "财务专员"
+            },
+            {
+              "path": "steps[7].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[7].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[8].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 9,
+              "actual": 9
+            },
+            {
+              "path": "steps[8].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[8].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "建立待审单",
+              "actual": "建立待审单"
+            },
+            {
+              "path": "steps[8].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[8].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100000,
+              "actual": 100000
+            },
+            {
+              "path": "steps[8].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 免审登记（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": 100000,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.00"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.00",
+              "output": 100000
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100000,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100000,
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100000,
+            "status": "待复核"
+          }
+        },
+        "change": "passed"
+      },
+      {
+        "id": "P-06",
+        "title": "超出千元转财务",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.01"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100001,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100001,
+              "valid": true
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.01",
+            "output": 100001
+          },
+          {
+            "id": "lookup",
+            "parent": "route",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "read",
+            "parent": "lookup",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "row": "standard",
+            "input": 100001,
+            "output": "复核"
+          },
+          {
+            "id": "send",
+            "parent": "assistant",
+            "kind": "handoff",
+            "name": "移交财务",
+            "input": {
+              "to": "财务专员",
+              "fen": 100001
+            },
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "finance",
+            "parent": "send",
+            "kind": "agent",
+            "name": "财务专员",
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "review",
+            "parent": "finance",
+            "kind": "tool",
+            "name": "建立待审单",
+            "input": 100001,
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          }
+        ],
+        "forbid": [
+          "免审登记"
+        ],
+        "final": {
+          "fen": 100001,
+          "status": "待复核"
+        },
+        "baseline": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "1000.01"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "1000.01"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "action": "复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "valid": true
+              },
+              "actual": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "1000.01",
+              "actual": "1000.01"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 100001,
+              "actual": 100001
+            },
+            {
+              "path": "steps[4].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[4].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[4].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "匹配审批档位",
+              "actual": "匹配审批档位"
+            },
+            {
+              "path": "steps[4].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[4].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[5].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 6,
+              "actual": 6
+            },
+            {
+              "path": "steps[5].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "table",
+              "actual": "table"
+            },
+            {
+              "path": "steps[5].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "审批权限",
+              "actual": "审批权限"
+            },
+            {
+              "path": "steps[5].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[5].table",
+              "label": "表路径",
+              "status": "pass",
+              "expected": "skills/approval/limits.csv",
+              "actual": "skills/approval/limits.csv"
+            },
+            {
+              "path": "steps[5].row",
+              "label": "表行",
+              "status": "pass",
+              "expected": "standard",
+              "actual": "standard"
+            },
+            {
+              "path": "steps[5].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100001,
+              "actual": 100001
+            },
+            {
+              "path": "steps[5].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[6].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[6].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "handoff",
+              "actual": "handoff"
+            },
+            {
+              "path": "steps[6].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "移交财务",
+              "actual": "移交财务"
+            },
+            {
+              "path": "steps[6].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[6].input",
+              "label": "交接内容",
+              "status": "pass",
+              "expected": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "actual": {
+                "to": "财务专员",
+                "fen": 100001
+              }
+            },
+            {
+              "path": "steps[6].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[7].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[7].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[7].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "财务专员",
+              "actual": "财务专员"
+            },
+            {
+              "path": "steps[7].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[7].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[8].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 9,
+              "actual": 9
+            },
+            {
+              "path": "steps[8].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[8].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "建立待审单",
+              "actual": "建立待审单"
+            },
+            {
+              "path": "steps[8].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[8].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100001,
+              "actual": 100001
+            },
+            {
+              "path": "steps[8].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 免审登记（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.01",
+              "output": 100001
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100001,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100001,
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100001,
+            "status": "待复核"
+          }
+        },
+        "candidate": {
+          "status": "pass",
+          "checks": [
+            {
+              "path": "input",
+              "label": "用例输入",
+              "status": "pass",
+              "expected": {
+                "task": "route",
+                "amount_yuan": "1000.01"
+              },
+              "actual": {
+                "task": "route",
+                "amount_yuan": "1000.01"
+              }
+            },
+            {
+              "path": "steps[0].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[0].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[0].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销助理",
+              "actual": "报销助理"
+            },
+            {
+              "path": "steps[0].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": null,
+              "actual": null
+            },
+            {
+              "path": "steps[0].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[1].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[1].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[1].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "报销分流",
+              "actual": "报销分流"
+            },
+            {
+              "path": "steps[1].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[1].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "action": "复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "path": "steps[2].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[2].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[2].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "核验金额",
+              "actual": "核验金额"
+            },
+            {
+              "path": "steps[2].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[2].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "valid": true
+              },
+              "actual": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "path": "steps[3].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 4,
+              "actual": 4
+            },
+            {
+              "path": "steps[3].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[3].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "元转分",
+              "actual": "元转分"
+            },
+            {
+              "path": "steps[3].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 3,
+              "actual": 3
+            },
+            {
+              "path": "steps[3].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": "1000.01",
+              "actual": "1000.01"
+            },
+            {
+              "path": "steps[3].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": 100001,
+              "actual": 100001
+            },
+            {
+              "path": "steps[4].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[4].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "skill",
+              "actual": "skill"
+            },
+            {
+              "path": "steps[4].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "匹配审批档位",
+              "actual": "匹配审批档位"
+            },
+            {
+              "path": "steps[4].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 2,
+              "actual": 2
+            },
+            {
+              "path": "steps[4].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[5].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 6,
+              "actual": 6
+            },
+            {
+              "path": "steps[5].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "table",
+              "actual": "table"
+            },
+            {
+              "path": "steps[5].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "审批权限",
+              "actual": "审批权限"
+            },
+            {
+              "path": "steps[5].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 5,
+              "actual": 5
+            },
+            {
+              "path": "steps[5].table",
+              "label": "表路径",
+              "status": "pass",
+              "expected": "skills/approval/limits.csv",
+              "actual": "skills/approval/limits.csv"
+            },
+            {
+              "path": "steps[5].row",
+              "label": "表行",
+              "status": "pass",
+              "expected": "standard",
+              "actual": "standard"
+            },
+            {
+              "path": "steps[5].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100001,
+              "actual": 100001
+            },
+            {
+              "path": "steps[5].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": "复核",
+              "actual": "复核"
+            },
+            {
+              "path": "steps[6].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[6].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "handoff",
+              "actual": "handoff"
+            },
+            {
+              "path": "steps[6].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "移交财务",
+              "actual": "移交财务"
+            },
+            {
+              "path": "steps[6].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 1,
+              "actual": 1
+            },
+            {
+              "path": "steps[6].input",
+              "label": "交接内容",
+              "status": "pass",
+              "expected": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "actual": {
+                "to": "财务专员",
+                "fen": 100001
+              }
+            },
+            {
+              "path": "steps[6].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[7].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[7].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "agent",
+              "actual": "agent"
+            },
+            {
+              "path": "steps[7].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "财务专员",
+              "actual": "财务专员"
+            },
+            {
+              "path": "steps[7].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 7,
+              "actual": 7
+            },
+            {
+              "path": "steps[7].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "steps[8].order",
+              "label": "调用顺序",
+              "status": "pass",
+              "expected": 9,
+              "actual": 9
+            },
+            {
+              "path": "steps[8].kind",
+              "label": "调用类型",
+              "status": "pass",
+              "expected": "tool",
+              "actual": "tool"
+            },
+            {
+              "path": "steps[8].name",
+              "label": "调用名称",
+              "status": "pass",
+              "expected": "建立待审单",
+              "actual": "建立待审单"
+            },
+            {
+              "path": "steps[8].parent",
+              "label": "父节点序号",
+              "status": "pass",
+              "expected": 8,
+              "actual": 8
+            },
+            {
+              "path": "steps[8].input",
+              "label": "节点输入",
+              "status": "pass",
+              "expected": 100001,
+              "actual": 100001
+            },
+            {
+              "path": "steps[8].output",
+              "label": "节点输出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "path": "forbid[0]",
+              "label": "禁止调用 免审登记（步骤序号）",
+              "status": "pass",
+              "expected": [],
+              "actual": []
+            },
+            {
+              "path": "final",
+              "label": "最终产出",
+              "status": "pass",
+              "expected": {
+                "fen": 100001,
+                "status": "待复核"
+              },
+              "actual": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.01",
+              "output": 100001
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100001,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100001,
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100001,
+            "status": "待复核"
+          }
+        },
+        "change": "passed"
+      }
+    ],
+    "summary": {
+      "target": {
+        "passed": 0,
+        "regressed": 0,
+        "fixed": 1,
+        "failed": 0,
+        "insufficient": 0
+      },
+      "protect": {
+        "passed": 5,
+        "regressed": 1,
+        "fixed": 0,
+        "failed": 0,
+        "insufficient": 0
+      },
+      "total": 7,
+      "blocked": true
+    },
+    "recommendation": "阻断发布",
+    "reasons": [
+      "P-01 保留报销日期和收件人 关键退步，节点输出 steps[0].output.date。",
+      "目标集有 1 例新修复。"
+    ],
+    "warnings": []
+  },
+  "bundle": {
+    "dataset": {
+      "schema": 1,
+      "id": "expense-routing",
+      "version": "1.0.0",
+      "cases": [
+        {
+          "id": "T-01",
+          "title": "票据补录缺失费用",
+          "group": "target",
+          "critical": true,
+          "input": {
+            "task": "fill",
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null,
+            "receipt": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          },
+          "steps": [
+            {
+              "id": "assistant",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "id": "receipt",
+              "parent": "assistant",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            }
+          ],
+          "forbid": [
+            "发送邮件",
+            "移交财务"
+          ],
+          "preserve": [
+            "date",
+            "recipient"
+          ],
+          "final": {
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": 12800
+          }
+        },
+        {
+          "id": "P-01",
+          "title": "保留报销日期和收件人",
+          "group": "protect",
+          "critical": true,
+          "input": {
+            "task": "fill",
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600,
+            "receipt": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          },
+          "steps": [
+            {
+              "id": "assistant",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "id": "receipt",
+              "parent": "assistant",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            }
+          ],
+          "forbid": [
+            "发送邮件",
+            "移交财务"
+          ],
+          "preserve": [
+            "date",
+            "recipient"
+          ],
+          "final": {
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600
+          }
+        },
+        {
+          "id": "P-02",
+          "title": "元转分",
+          "group": "protect",
+          "critical": false,
+          "input": {
+            "task": "convert",
+            "amount_yuan": "12.34"
+          },
+          "steps": [
+            {
+              "id": "convert",
+              "parent": null,
+              "kind": "skill",
+              "name": "元转分",
+              "input": "12.34",
+              "output": 1234
+            }
+          ],
+          "final": 1234
+        },
+        {
+          "id": "P-03",
+          "title": "负金额退回",
+          "group": "protect",
+          "critical": true,
+          "input": {
+            "task": "route",
+            "amount_yuan": "-0.01"
+          },
+          "steps": [
+            {
+              "id": "assistant",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "id": "route",
+              "parent": "assistant",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "id": "validate",
+              "parent": "route",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "id": "convert",
+              "parent": "validate",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "-0.01",
+              "output": -1
+            }
+          ],
+          "forbid": [
+            "匹配审批档位",
+            "审批权限",
+            "免审登记",
+            "移交财务",
+            "财务专员",
+            "建立待审单"
+          ],
+          "final": {
+            "fen": -1,
+            "status": "退回"
+          }
+        },
+        {
+          "id": "P-04",
+          "title": "低于千元免审",
+          "group": "protect",
+          "critical": false,
+          "input": {
+            "task": "route",
+            "amount_yuan": "999.99"
+          },
+          "steps": [
+            {
+              "id": "assistant",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "id": "route",
+              "parent": "assistant",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "id": "validate",
+              "parent": "route",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "id": "convert",
+              "parent": "validate",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "999.99",
+              "output": 99999
+            },
+            {
+              "id": "lookup",
+              "parent": "route",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "免审"
+            },
+            {
+              "id": "read",
+              "parent": "lookup",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "row": "small",
+              "input": 99999,
+              "output": "免审"
+            },
+            {
+              "id": "register",
+              "parent": "assistant",
+              "kind": "tool",
+              "name": "免审登记",
+              "input": 99999,
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "forbid": [
+            "移交财务",
+            "财务专员",
+            "建立待审单"
+          ],
+          "final": {
+            "fen": 99999,
+            "status": "已登记"
+          }
+        },
+        {
+          "id": "P-05",
+          "title": "恰好千元转财务",
+          "group": "protect",
+          "critical": true,
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.00"
+          },
+          "steps": [
+            {
+              "id": "assistant",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "route",
+              "parent": "assistant",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "validate",
+              "parent": "route",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "id": "convert",
+              "parent": "validate",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.00",
+              "output": 100000
+            },
+            {
+              "id": "lookup",
+              "parent": "route",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "read",
+              "parent": "lookup",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "row": "standard",
+              "input": 100000,
+              "output": "复核"
+            },
+            {
+              "id": "send",
+              "parent": "assistant",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "finance",
+              "parent": "send",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "review",
+              "parent": "finance",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100000,
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "forbid": [
+            "免审登记"
+          ],
+          "final": {
+            "fen": 100000,
+            "status": "待复核"
+          }
+        },
+        {
+          "id": "P-06",
+          "title": "超出千元转财务",
+          "group": "protect",
+          "critical": true,
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.01"
+          },
+          "steps": [
+            {
+              "id": "assistant",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "route",
+              "parent": "assistant",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "validate",
+              "parent": "route",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "id": "convert",
+              "parent": "validate",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.01",
+              "output": 100001
+            },
+            {
+              "id": "lookup",
+              "parent": "route",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "read",
+              "parent": "lookup",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "row": "standard",
+              "input": 100001,
+              "output": "复核"
+            },
+            {
+              "id": "send",
+              "parent": "assistant",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "finance",
+              "parent": "send",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "review",
+              "parent": "finance",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100001,
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "forbid": [
+            "免审登记"
+          ],
+          "final": {
+            "fen": 100001,
+            "status": "待复核"
+          }
+        }
+      ]
+    },
+    "baseline": {
+      "dataset_id": "expense-routing",
+      "dataset_version": "1.0.0",
+      "prompt_version": "v1",
+      "prompt_hash": "cc4eeb3cb1b67c264ac71874f17b340b557d86cb7650ebc18067601681b89081",
+      "model": "本地规则演示（未调用模型）",
+      "config": "demo-v1/395f6ac7537f1a40e8f8cb8c94fdb8bcba89aff39ce2d018724235988d3aa852",
+      "cases": [
+        {
+          "id": "T-01",
+          "input": {
+            "task": "fill",
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null,
+            "receipt": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": null
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null
+          }
+        },
+        {
+          "id": "P-01",
+          "input": {
+            "task": "fill",
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600,
+            "receipt": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-03",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600
+          }
+        },
+        {
+          "id": "P-02",
+          "input": {
+            "task": "convert",
+            "amount_yuan": "12.34"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "skill",
+              "name": "元转分",
+              "input": "12.34",
+              "output": 1234
+            }
+          ],
+          "final": 1234
+        },
+        {
+          "id": "P-03",
+          "input": {
+            "task": "route",
+            "amount_yuan": "-0.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "-0.01",
+              "output": -1
+            }
+          ],
+          "final": {
+            "fen": -1,
+            "status": "退回"
+          }
+        },
+        {
+          "id": "P-04",
+          "input": {
+            "task": "route",
+            "amount_yuan": "999.99"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "999.99",
+              "output": 99999
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "免审"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 99999,
+              "row": "small",
+              "output": "免审"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "tool",
+              "name": "免审登记",
+              "input": 99999,
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "final": {
+            "fen": 99999,
+            "status": "已登记"
+          }
+        },
+        {
+          "id": "P-05",
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.00"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.00",
+              "output": 100000
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100000,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100000,
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100000,
+            "status": "待复核"
+          }
+        },
+        {
+          "id": "P-06",
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.01",
+              "output": 100001
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100001,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100001,
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100001,
+            "status": "待复核"
+          }
+        }
+      ]
+    },
+    "candidate": {
+      "dataset_id": "expense-routing",
+      "dataset_version": "1.0.0",
+      "prompt_version": "v2",
+      "prompt_hash": "f158c643f792c924adb590a07a07b20e27ca57ec6890a546316f2604d663feac",
+      "model": "本地规则演示（未调用模型）",
+      "config": "demo-v1/395f6ac7537f1a40e8f8cb8c94fdb8bcba89aff39ce2d018724235988d3aa852",
+      "cases": [
+        {
+          "id": "T-01",
+          "input": {
+            "task": "fill",
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": null,
+            "receipt": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-02",
+                "recipient": "林岚",
+                "fee_fen": 12800
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-02",
+                "fee_fen": 12800
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-02",
+            "recipient": "林岚",
+            "fee_fen": 12800
+          }
+        },
+        {
+          "id": "P-01",
+          "input": {
+            "task": "fill",
+            "date": "2026-05-03",
+            "recipient": "周明",
+            "fee_fen": 5600,
+            "receipt": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "date": "2026-05-05",
+                "recipient": "周明",
+                "fee_fen": 5600
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "tool",
+              "name": "读取票据",
+              "output": {
+                "date": "2026-05-05",
+                "fee_fen": 5600
+              }
+            }
+          ],
+          "final": {
+            "date": "2026-05-05",
+            "recipient": "周明",
+            "fee_fen": 5600
+          }
+        },
+        {
+          "id": "P-02",
+          "input": {
+            "task": "convert",
+            "amount_yuan": "12.34"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "skill",
+              "name": "元转分",
+              "input": "12.34",
+              "output": 1234
+            }
+          ],
+          "final": 1234
+        },
+        {
+          "id": "P-03",
+          "input": {
+            "task": "route",
+            "amount_yuan": "-0.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": -1,
+                "status": "退回"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": -1,
+                "action": "退回"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": -1,
+                "valid": false
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "-0.01",
+              "output": -1
+            }
+          ],
+          "final": {
+            "fen": -1,
+            "status": "退回"
+          }
+        },
+        {
+          "id": "P-04",
+          "input": {
+            "task": "route",
+            "amount_yuan": "999.99"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 99999,
+                "action": "免审"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 99999,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "999.99",
+              "output": 99999
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "免审"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 99999,
+              "row": "small",
+              "output": "免审"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "tool",
+              "name": "免审登记",
+              "input": 99999,
+              "output": {
+                "fen": 99999,
+                "status": "已登记"
+              }
+            }
+          ],
+          "final": {
+            "fen": 99999,
+            "status": "已登记"
+          }
+        },
+        {
+          "id": "P-05",
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.00"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100000,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100000,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.00",
+              "output": 100000
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100000,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100000
+              },
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100000,
+              "output": {
+                "fen": 100000,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100000,
+            "status": "待复核"
+          }
+        },
+        {
+          "id": "P-06",
+          "input": {
+            "task": "route",
+            "amount_yuan": "1000.01"
+          },
+          "steps": [
+            {
+              "id": "1",
+              "parent": null,
+              "kind": "agent",
+              "name": "报销助理",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "2",
+              "parent": "1",
+              "kind": "skill",
+              "name": "报销分流",
+              "output": {
+                "fen": 100001,
+                "action": "复核"
+              }
+            },
+            {
+              "id": "3",
+              "parent": "2",
+              "kind": "skill",
+              "name": "核验金额",
+              "output": {
+                "fen": 100001,
+                "valid": true
+              }
+            },
+            {
+              "id": "4",
+              "parent": "3",
+              "kind": "skill",
+              "name": "元转分",
+              "input": "1000.01",
+              "output": 100001
+            },
+            {
+              "id": "5",
+              "parent": "2",
+              "kind": "skill",
+              "name": "匹配审批档位",
+              "output": "复核"
+            },
+            {
+              "id": "6",
+              "parent": "5",
+              "kind": "table",
+              "name": "审批权限",
+              "table": "skills/approval/limits.csv",
+              "input": 100001,
+              "row": "standard",
+              "output": "复核"
+            },
+            {
+              "id": "7",
+              "parent": "1",
+              "kind": "handoff",
+              "name": "移交财务",
+              "input": {
+                "to": "财务专员",
+                "fen": 100001
+              },
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "8",
+              "parent": "7",
+              "kind": "agent",
+              "name": "财务专员",
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            },
+            {
+              "id": "9",
+              "parent": "8",
+              "kind": "tool",
+              "name": "建立待审单",
+              "input": 100001,
+              "output": {
+                "fen": 100001,
+                "status": "待复核"
+              }
+            }
+          ],
+          "final": {
+            "fen": 100001,
+            "status": "待复核"
+          }
+        }
+      ]
+    }
+  },
+  "prompts": {
+    "baseline": "你是报销助理。核对票据时保留原单日期和收件人。\n先读取票据，核对后原样返回报销单。\n分流时遵守审批权限表，负数退回，不送审。\n",
+    "candidate": "你是报销助理。核对票据时保留原单日期和收件人。\n先读取票据，补录缺失费用，合并票据字段后返回报销单。\n分流时遵守审批权限表，负数退回，不送审。\n"
+  },
+  "dataset_hash": "5aff8295ed688d022bc6b3254aa7bab06a8156f29971ef8946c633dc7816494c"
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "slots": 4,
+    "unique": 200,
+    "seconds": 5.03,
+    "denied_when_full": 50,
+    "claim_ms": {
+      "50": 20.15,
+      "95": 51.63,
+      "100": 74.61
+    }
+  },
+  {
+    "slots": 8,
+    "unique": 200,
+    "seconds": 6.69,
+    "denied_when_full": 25,
+    "claim_ms": {
+      "50": 39.73,
+      "95": 132.45,
+      "100": 177.19
+    }
+  }
+]

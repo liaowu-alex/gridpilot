@@ -1,0 +1,164 @@
+/* Each grid row grows independently, including after filtering or changing roles. */
+.settings,
+.tpls,
+.tiles,
+.charts,
+.ev-pair,
+.lab-pair,
+.q-examples {
+  align-items: stretch;
+}
+
+.settings > .box,
+.settings .pad:has(> .settings-actions) {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.settings .pad {
+  flex: auto;
+}
+.settings-actions {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+/* The demo administrator gets a third action. Compact it only when needed. */
+@container (max-width: 365px) {
+  .settings-actions:has(> :nth-child(3)) > .btn {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+}
+.tpls .btnrow {
+  align-content: flex-end;
+}
+.tpls .btnrow .btn {
+  min-height: 36px;
+}
+/* Fit the four template actions in the existing 300px minimum column. */
+.tpls .btnrow :is(.bare, .link) {
+  padding-inline: 5px;
+}
+.tpls .ident :is(b, small) {
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the sparkline beside the value, clear of multi-line descriptions. */
+.tiles > .box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  overflow-wrap: anywhere;
+}
+.tiles > .tile {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.tile > .cardname,
+.tile > .sub {
+  grid-column: 1 / -1;
+}
+.tile > :is(.spark, .ticks) {
+  position: static;
+  width: 100%;
+  grid-area: 2 / 2;
+  align-self: center;
+}
+.tiles .sub {
+  white-space: normal;
+  align-self: end;
+}
+
+/* Only the plot needs a minimum drawing area. The legend can add rows. */
+.charts > .box {
+  height: auto;
+}
+.charts :is(.boxhead, .legend) {
+  flex-wrap: wrap;
+}
+.charts .plot {
+  min-height: clamp(9rem, 11vw, 14.25rem);
+}
+.charts .distribution {
+  flex: auto;
+  min-height: auto;
+}
+
+/* Align corresponding sections even if a footer wraps or a preview is missing.
+   The existing column flex layout remains the fallback for older browsers. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 721px) {
+    .tiles > .box,
+    .tpls > article,
+    .ev-pair > .ev-side,
+    .lab-pair > .lab-result,
+    .lab-meta > section,
+    .q-examples > div {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      grid-auto-columns: minmax(0, 1fr);
+      row-gap: 0;
+    }
+    .q-examples > div {
+      grid-row: span 2;
+    }
+  }
+}
+
+/* Preserve independent scroll areas for the dialog body, JSON and tables. */
+.dialogbody {
+  min-width: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+.dialogbody .kv .link {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.ev-frame {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .tpls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 490px) {
+  .tiles,
+  .dialogbody .pair,
+  .dialogbody .kvset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Native Safari popup buttons otherwise ignore the field's minimum height. */
+.field > select,
+.field > input:not([type='checkbox']):not([type='hidden']) {
+  min-height: 38px;
+}
+@media (forced-colors: none) {
+  .filters select,
+  .field > select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 34px;
+    background-image:
+      linear-gradient(45deg, transparent 47%, #596a84 48% 67%, transparent 68%),
+      linear-gradient(-45deg, transparent 47%, #596a84 48% 67%, transparent 68%);
+    background-size: 5px 6px;
+    background-position:
+      right 17px center,
+      right 12px center;
+    background-repeat: no-repeat;
+  }
+}

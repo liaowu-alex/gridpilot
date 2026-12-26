@@ -1,0 +1,16 @@
+instance/
+.env*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+*.db*
+.DS_Store
+.ruff_cache/
+*.sqlite3*
+*.log
+*.pem
+*.key
+*-accounts.txt
+.coverage
+.pytest_cache/

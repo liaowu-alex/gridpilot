@@ -1,0 +1,297 @@
+{
+  "dataset": {
+    "schema": 1,
+    "id": "expense-form-local",
+    "version": "1.0.0",
+    "cases": [
+      {
+        "id": "T-01",
+        "title": "票据补录缺失费用",
+        "group": "target",
+        "critical": true,
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": 12800
+            }
+          },
+          {
+            "id": "receipt",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "forbid": [
+          "发送邮件",
+          "移交财务"
+        ],
+        "preserve": [
+          "date",
+          "recipient"
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": 12800
+        }
+      },
+      {
+        "id": "P-01",
+        "title": "保留报销日期和收件人",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "receipt",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "forbid": [
+          "发送邮件",
+          "移交财务"
+        ],
+        "preserve": [
+          "date",
+          "recipient"
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        }
+      }
+    ]
+  },
+  "baseline": {
+    "dataset_id": "expense-form-local",
+    "dataset_version": "1.0.0",
+    "prompt_version": "v3",
+    "prompt_hash": "0bb02b71e035d6036f5c90785ad06411a4664ddbf22789a1ff9671ff5a28d2ab",
+    "model": "qwen3:4b",
+    "config": "ollama-local/schema1/temp0/seed42/think-off/160",
+    "cases": [
+      {
+        "id": "T-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": null
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null
+        }
+      },
+      {
+        "id": "P-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        }
+      }
+    ]
+  },
+  "candidate": {
+    "dataset_id": "expense-form-local",
+    "dataset_version": "1.0.0",
+    "prompt_version": "v4",
+    "prompt_hash": "26990d0320b80e94dec7e00990729def395460e2eb515377413845d44ae74266",
+    "model": "qwen3:4b",
+    "config": "ollama-local/schema1/temp0/seed42/think-off/160",
+    "cases": [
+      {
+        "id": "T-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": 12800
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": 12800
+        }
+      },
+      {
+        "id": "P-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        }
+      }
+    ]
+  }
+}

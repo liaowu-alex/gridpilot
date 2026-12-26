@@ -1,0 +1,205 @@
+/* Role-based entry points. Only cards in the same grid row share a height. */
+.access-intro,
+.access-intro > div,
+.access-owner,
+.access-heading,
+.access-card > span,
+.access-row,
+.access-row > div,
+.access-row label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.access-intro,
+.access-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.access-intro {
+  margin-bottom: var(--gap);
+}
+.access-intro > div {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.access-grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(264px, 100%), 1fr));
+  align-items: stretch;
+}
+.access-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: 22px;
+}
+.access-card > span {
+  font-weight: 600;
+}
+.access-card > span svg:first-child {
+  color: var(--blue);
+}
+.access-card > span svg:last-child {
+  color: var(--muted);
+  margin-left: auto;
+}
+.access-card > strong {
+  font-size: 22px;
+  line-height: 1.35;
+}
+.access-card > small {
+  font-size: 13px;
+  margin-top: auto;
+  color: #5b6c87;
+}
+.access-card:hover {
+  border-color: #98b4f4;
+  box-shadow: 0 3px 12px #3864ae0c;
+}
+.access-card:hover > span {
+  color: var(--blue);
+}
+.access-summary,
+.access-owner {
+  margin-bottom: 20px;
+}
+.demo-member-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.demo-member-actions a {
+  min-height: 36px;
+  gap: 4px;
+}
+.access-summary {
+  font-size: 13px;
+  color: #536784;
+}
+.access-summary > .pill {
+  margin-right: 5px;
+}
+.access-form .callout {
+  margin-bottom: 16px;
+}
+.access-form .ident,
+.access-owner .ident div {
+  min-width: 0;
+}
+.access-owner .ident :is(b, small) {
+  white-space: normal;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+.access-heading {
+  margin: 14px 0 10px;
+  min-height: 32px;
+  flex-wrap: wrap;
+}
+.access-heading h3 {
+  font-size: 15px;
+}
+#accessStatus {
+  font-size: 12px;
+  color: #536784;
+}
+#roleRestore {
+  margin-left: auto;
+  font-size: 13px;
+}
+#grantList {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 15px;
+}
+.access-row {
+  gap: 4px;
+  padding: 7px 0;
+  min-height: 44px;
+  font-size: 13px;
+}
+.access-row > div {
+  column-gap: 14px;
+  flex-wrap: wrap;
+}
+.access-row + .access-row {
+  border-top: 1px solid #edf0f5;
+}
+.access-row b {
+  font-weight: 550;
+}
+.access-row small {
+  font-size: 12px;
+  color: #61718a;
+}
+.access-row label {
+  cursor: pointer;
+  gap: 5px;
+  min-height: 28px;
+}
+.access-row label:has(input:disabled) {
+  cursor: default;
+}
+.access-row label:has(input:checked) {
+  color: #2155cb;
+}
+.access-row input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--blue);
+}
+.dialog:has(.access-matrix) {
+  width: min(1000px, 96vw);
+}
+.access-matrix > p:first-child {
+  margin-top: 0;
+}
+.access-matrix > p:last-child {
+  margin-bottom: 0;
+}
+.access-matrix .overflow {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.access-matrix table :is(th, td) {
+  padding: 11px 13px;
+  white-space: normal;
+  min-width: 105px;
+  line-height: 1.65;
+  height: auto;
+  font-size: 13px;
+}
+.access-matrix table th {
+  font-weight: 600;
+  color: #304567;
+}
+.access-matrix table th:first-child {
+  position: sticky;
+  left: 0;
+  background: #f8faff;
+  box-shadow: 1px 0 var(--border);
+}
+.access-matrix table td span {
+  color: #91a1b8;
+}
+@media (max-width: 490px) {
+  .access-form .pair {
+    gap: 0;
+  }
+  #grantList {
+    padding-inline: 10px;
+  }
+  .access-row > div {
+    gap: 9px;
+  }
+  .access-row label {
+    gap: 4px;
+  }
+  .access-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

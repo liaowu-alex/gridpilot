@@ -1,0 +1,228 @@
+// Loaded only by tests/test_layout.py. It never signs in or submits real data.
+(async () => {
+  const errors = [],
+    notes = [],
+    width = innerWidth;
+  const check = (ok, reason) => {
+    if (!ok) errors.push(reason);
+  };
+  const rect = (e) => e.getBoundingClientRect();
+  function rows(selector, actions = '', horizontal = null) {
+    const nodes = $$(selector),
+      bands = new Map();
+    check(nodes.length >= 2, selector + ' 数量');
+    for (const node of nodes) {
+      const y = Math.round(rect(node).top);
+      if (!bands.has(y)) bands.set(y, []);
+      bands.get(y).push(node);
+      check(node.scrollWidth <= node.clientWidth + 1, selector + ' 内部溢出');
+    }
+    const groups = [...bands.values()];
+    if (horizontal !== null) check(groups[0].length > 1 === horizontal, selector + ' 分栏');
+    let diff = 0;
+    for (const group of groups) {
+      for (const el of group) {
+        diff = Math.max(diff, Math.abs(rect(group[0]).bottom - rect(el).bottom));
+        if (actions) {
+          const a = group[0].querySelector(actions),
+            b = el.querySelector(actions);
+          diff = Math.max(diff, Math.abs(rect(a).bottom - rect(b).bottom));
+        }
+      }
+    }
+    check(diff <= 1, selector + ' 底部差 ' + diff);
+    return groups[0].length === 1 ? '单列' : '差 ' + diff + ' px';
+  }
+  function open(k) {
+    page = k;
+    f = {};
+    paint();
+    check(document.documentElement.scrollWidth <= width + 1, k + ' 整页溢出');
+  }
+  try {
+    S = await (await fetch('/sample')).json();
+    await document.fonts.ready;
+    if (
+      window === parent &&
+      ['tasks', 'queue', 'users', 'overview', 'servers'].includes(location.hash.slice(1))
+    ) {
+      open(location.hash.slice(1));
+      return;
+    }
+    for (const [first, simulation] of [
+      [true, false],
+      [false, false],
+      [false, true],
+    ]) {
+      $('#app').innerHTML = authMarkup(first, simulation);
+      check(document.documentElement.scrollWidth <= width + 1, '登录溢出');
+      const form = $('.entry form');
+      check(
+        form &&
+          form.querySelector('[name=username]') &&
+          form.querySelector('[name=password]') &&
+          !form.querySelector('[name=role]'),
+        '登录字段',
+      );
+      check(rect(form.querySelector('button[type=submit]')).right <= width + 1, '登录按钮');
+      check((getComputedStyle($('.signal-art')).display === 'none') === width <= 880, '登录插图');
+      check(form.id === (first ? 'setup' : 'login'), '登录入口');
+    }
+    $('#app').innerHTML = '';
+    open('settings');
+    const dropdown = rect($('#prefs select')).height;
+    const threshold = rect($('#prefs input')).height;
+    check(dropdown >= 37 && Math.abs(threshold - dropdown) <= 1, '偏好字段高度');
+    notes.push('字段 ' + dropdown + '/' + threshold + ' px');
+    notes.push('设置 ' + rows('.settings > .box', '.settings-actions', width > 760));
+    open('templates');
+    notes.push('模板 ' + rows('.tpls > article', '.btnrow', width > 720));
+    open('overview');
+    rows('.tiles > .box');
+    rows('.charts > .box');
+    open('quality');
+    rows('.tiles > .box');
+    open('tasks');
+    chooseEnvironment();
+    check(
+      $$('.environment-option').length === 3 && $$('.environment-option[href]').length === 2,
+      '环境切换',
+    );
+    closeDialog();
+    check(!$('.focus-group') && !$('.task-tabs') && !$('.tree-child'), '初始折叠');
+    check(
+      $$('.titlebar .actions .primary').length === 1 &&
+        !$('.titlebar').textContent.includes('新建主任务'),
+      '唯一新建入口',
+    );
+    const g = S.groups[0],
+      trigger = () => treeButton(g.id);
+    check(!!trigger() && trigger().getAttribute('aria-expanded') === 'false', '主任务行');
+    const parents = $$('#results tbody tr').length;
+    const lastRoot = $('#results tbody tr:last-child').dataset.id,
+      pager = $('.pager').textContent;
+    trigger().closest('tr').click();
+    check(
+      !$('#popup') &&
+        $$('.tree-child').length === g.total &&
+        trigger().getAttribute('aria-expanded') === 'true',
+      '原位展开',
+    );
+    check(
+      $$('.tree-child').every((r, i) => r.dataset.id === g.child_ids[i] && r.querySelector('.bar')),
+      '进度及顺序',
+    );
+    check(trigger().closest('tr').nextElementSibling.dataset.id === g.child_ids[0], '紧随父行');
+    check(
+      $('.pager').textContent === pager && $('#results tbody tr:last-child').dataset.id === lastRoot,
+      '顶层分页',
+    );
+    check(
+      $$('.tree-child').every(
+        (r) =>
+          rect(r.querySelector('.flow-name')).left > rect(trigger().querySelector('.flow-name')).left,
+      ),
+      '缩进',
+    );
+    check(!$('.tree-parent .pick'), '主任务不可作为执行项选择');
+    paint();
+    check($$('.tree-child').length === g.total, '自动刷新保留展开');
+    $('.tree-child').click();
+    check($('#popup')?.dataset.id === g.child_ids[0], '子项详情');
+    $('#popup [data-act=flow-group]').click();
+    check(!$('#popup') && trigger().getAttribute('aria-expanded') === 'true', '从详情返回父行');
+    $('.tree-child .pick').click();
+    check(selected.has(g.child_ids[0]), '子任务可选');
+    trigger().click();
+    check(
+      !$('.tree-child') && !selected.size && $$('#results tbody tr').length === parents,
+      '收起与取消所选',
+    );
+    $('#find').value = g.child_ids[1];
+    $('#find').dispatchEvent(new Event('input', { bubbles: true }));
+    check(
+      $$('#results tbody tr').length === 1 && !!trigger() && !$('.tree-child'),
+      '按子任务查询只显示父行',
+    );
+    trigger().click();
+    check($$('.tree-child').length === g.total, '检索后展开全组');
+    $('.tree-parent [data-act=flow-child]').click();
+    check(!!$('#popup') && !$('#splitTask'), '追加子任务不允许再次拆分');
+    closeDialog();
+    $('.titlebar [data-act=newtask]').click();
+    const formData = () => new FormData($('#popup'));
+    check(!formData().has('children') && $('#splitFields').hidden, '默认独立任务');
+    $('#splitTask').click();
+    check(formData().has('children') && !$('#splitFields').hidden, '拆分为子任务');
+    check($('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth + 1, '新建任务溢出');
+    $('#splitTask').click();
+    check(!formData().has('children'), '取消拆分');
+    closeDialog();
+    notes.push('行内展开与搜索');
+    open('queue');
+    editPolicy();
+    check($$('#productEdits .product-edit').length === S.scheduler.products.length, '策略产品');
+    check(!!$('#weightP1') && $$('#productEdits input').every((x) => x.checkValidity()), '策略输入');
+    $('#weightP1').value = 7;
+    refreshShares();
+    check($('#shareProjection').textContent.includes('58.3%'), '权重预览');
+    check($('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth + 1, '策略溢出');
+    notes.push('主子任务 / 策略 / 环境');
+    closeDialog();
+    open('users');
+    check(
+      Math.abs(rect($('.filters .find')).height - rect($('.filters select')).height) <= 1,
+      '成员筛选高度',
+    );
+    showPolicies();
+    check($('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth + 1, '权限表溢出');
+    closeDialog();
+    editMember();
+    const role = $('#popup [name=role]');
+    role.value = 'designer';
+    role.dispatchEvent(new Event('change'));
+    const box = (k) => $('#grantList [data-permission="' + k + '"]');
+    check(box('templates.write').checked && !box('servers.read').checked, '岗位');
+    box('servers.write').click();
+    check(box('servers.read').checked && !$('#roleRestore').hidden, '管理依赖');
+    box('servers.read').click();
+    check(!box('servers.write').checked && $('#roleRestore').hidden, '取消查看');
+    box('lab.import').click();
+    $('#roleRestore').click();
+    check(!box('lab.read').checked && box('templates.write').checked, '重置');
+    check($('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth + 1, '抽屉溢出');
+    check($('#popup .change-reason').required, '授权原因');
+    closeDialog();
+    page = 'audit';
+    $('#view').innerHTML = auditView();
+    const entry = {
+      id: 23,
+      at: 12345,
+      actor: '管理员',
+      label: '调整成员权限或状态',
+      target: '林溪',
+      reason: '核对模板对应的节点负载。'.repeat(12),
+      reason_source: 'user',
+      result: '新增 servers.read',
+      status: 'success',
+      before: { permissions: ['templates.read'] },
+      after: { permissions: ['templates.read', 'servers.read'] },
+    };
+    auditItems = [entry];
+    $('#auditRows').innerHTML = auditRows({ items: auditItems, total: 1, more: false }, 0);
+    check(document.documentElement.scrollWidth <= width + 1, '审计页面溢出');
+    auditAction('audit-detail', '23');
+    check(
+      $('.dialogbody').textContent.includes(entry.reason) &&
+        $('.audit-diff').textContent.includes('服务器 · 查看'),
+      '审计变更前后',
+    );
+    check($('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth + 1, '审计详情溢出');
+    closeDialog();
+    check(!$('.dialogbody'), '详情关闭');
+    notes.push('登录、总览、评测、授权、变更详情');
+  } catch (err) {
+    errors.push(String(err));
+  }
+  parent.postMessage({ width, errors, notes }, location.origin);
+})();

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf }}">
+<meta name="color-scheme" content="light">
+<title>GridPilot · 算力调度台</title>
+<link rel="icon" type="image/svg+xml" href="/static/mark.svg">
+<link rel="stylesheet" href="/static/ui.css">
+<link rel="stylesheet" href="/static/quality.css">
+<link rel="stylesheet" href="/static/evidence.css">
+<link rel="stylesheet" href="/static/permissions.css">
+<link rel="stylesheet" href="/static/layout.css">
+<link rel="stylesheet" href="/static/auth-ui.css">
+<link rel="stylesheet" href="/static/studio.css">
+<link rel="stylesheet" href="/static/dispatch.css">
+<link rel="stylesheet" href="/static/video-review.css">
+</head>
+<body data-environment="{{ environment|default('test') }}" data-page="{{ page }}" data-mode="{{ 'demo' if demo else 'live' }}">
+<div id="app"><div class="loading"><img src="/static/mark.svg" width="44" alt="">正在加载工作区…</div></div>
+<div id="overlay"></div>
+<div id="toast" aria-live="polite"></div>
+<script src="/static/icons.js" defer></script>
+<script src="/static/core.js" defer></script>
+<script src="/static/views.js" defer></script>
+<script src="/static/dialogs.js" defer></script>
+<script src="/static/quality.js" defer></script>
+<script src="/static/media-ui.js" defer></script>
+<script src="/static/media-sync.js" defer></script>
+<script src="/static/video-review.js" defer></script>
+<script src="/static/lab.js" defer></script>
+<script src="/static/permissions.js" defer></script>
+<script src="/static/auth-ui.js" defer></script>
+<script src="/static/audit.js" defer></script>
+<script src="/static/dispatch.js" defer></script>
+<script src="/static/control.js" defer></script>
+</body>
+</html>

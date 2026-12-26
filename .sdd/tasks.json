@@ -1,0 +1,985 @@
+{
+  "project": "GridPilot",
+  "project_type": "web",
+  "specification": [],
+  "created": "2026-12-26",
+  "max_retries": 2,
+  "execution_mode": "automatic",
+  "mode_confirmed": true,
+  "step_gate": {
+    "kind": "task_review",
+    "task_id": null,
+    "status": "pending",
+    "user_confirmation": null
+  },
+  "source_files": {
+    "prd": "docs/PRD.md",
+    "tech_spec": "docs/tech-spec.md"
+  },
+  "external_services": [],
+  "features": [
+    {
+      "id": "F-001",
+      "title": "按轮次对照图片、视频并复核",
+      "source_requirements": [
+        "REQ-001"
+      ]
+    },
+    {
+      "id": "F-002",
+      "title": "按标准核验多层 Skill 与 Agent 执行证据",
+      "source_requirements": [
+        "REQ-002",
+        "REQ-004"
+      ]
+    },
+    {
+      "id": "F-003",
+      "title": "建立测试集并运行两版提示词",
+      "source_requirements": [
+        "REQ-002",
+        "REQ-003",
+        "REQ-004"
+      ]
+    },
+    {
+      "id": "F-004",
+      "title": "在后台对照证据、留档、导出并回归",
+      "source_requirements": [
+        "REQ-001",
+        "REQ-003",
+        "REQ-004"
+      ]
+    },
+    {
+      "id": "F-005",
+      "title": "登录态、角色授权、模块数据和成员生命周期",
+      "source_requirements": [
+        "REQ-005"
+      ]
+    },
+    {
+      "id": "F-006",
+      "title": "正式与演示工作区的账号登录",
+      "source_requirements": [
+        "REQ-006"
+      ]
+    },
+    {
+      "id": "F-007",
+      "title": "同排卡片等高和操作栏对齐",
+      "source_requirements": [
+        "REQ-007"
+      ]
+    },
+    {
+      "id": "F-008",
+      "title": "成员管理、前后端权限联调与设计验收",
+      "source_requirements": [
+        "REQ-005",
+        "REQ-006",
+        "REQ-007"
+      ]
+    },
+    {
+      "id": "F-009",
+      "title": "账号登录、授权迁移、持久变更记录和工作区视觉更新",
+      "source_requirements": [
+        "REQ-008"
+      ]
+    },
+    {
+      "id": "F-010",
+      "title": "开发、测试与生产环境隔离，主子任务与多产品公平调度",
+      "source_requirements": [
+        "REQ-009",
+        "REQ-010",
+        "REQ-011"
+      ]
+    },
+    {
+      "id": "F-011",
+      "title": "任务中心按层级展开子任务，统一新建入口",
+      "source_requirements": [
+        "REQ-012"
+      ]
+    },
+    {
+      "id": "F-012",
+      "title": "主任务暂缓汇总与执行项筛选、导出一致性",
+      "source_requirements": [
+        "REQ-013"
+      ]
+    },
+    {
+      "id": "F-013",
+      "title": "同源双视频同步对照与逐条复核",
+      "source_requirements": [
+        "REQ-014"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-001",
+      "title": "按轮次对照图片、视频并复核",
+      "type": "worker",
+      "description": "进入 T-10446 第一次评测，放大原图、播放短片，填写复核结论。",
+      "source_feature": "F-001",
+      "acceptanceCriteria": [
+        "[AC-101] 打开图生视频示例能看到一张真实图片和同首帧静音视频，视频可控、可拖动。演示有明确标识。",
+        "[AC-102] 真实工作区可绑定本轮原图和产物。未授权访问、越界文件、错轮次上报和不支持的内容应被拒绝。预览能处理范围请求。",
+        "[AC-103] 复核人可以一边查看产出一边核对标准、填结论和原因。缺少关键素材时不会被误导，已有记录和权限保留。"
+      ],
+      "technicalChecks": [
+        "[API-001-TC1] 预置项可见同首帧原图和静音视频。正式记录缺侧显示原因，刷新不串轮 ",
+        "[API-002-TC1] 未登录读取、观察员写入、节点越界取件或错轮推送均不能取得或更改文件 ",
+        "[API-002-TC2] 上传后重读，两侧独立，图片可放大、视频可暂停跳转，窄屏输入在先 ",
+        "[API-003-TC1] 两人对同一待复核项提交，仅首次生效，任务执行状态不变 "
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-001 在同一屏核对原图与成片"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-001 查同轮素材 · REQ-001"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-002 上传与播放 · REQ-001"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-003 提交复核 · REQ-001"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "卡片与评测"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/env-policy.md",
+        "specification/core/naming.md"
+      ],
+      "write_scope": [
+        "app/media.py",
+        "app/static/media-ui.js",
+        "app/static/quality.js",
+        "worker.py",
+        "WORKER.md",
+        "demo-media/",
+        ".env.example",
+        "tests/test_media*.py",
+        "app/quality_demo.py"
+      ],
+      "dependencies": [],
+      "priority": 1,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -m unittest discover -s tests -p 'test_media*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，进入 T-10446 第一次评测，放大原图、播放短片，填写复核结论。"
+        }
+      ],
+      "externalServices": [],
+      "status": "passed",
+      "retry_count": 0,
+      "test_doc_status": "written",
+      "notes": "验证原图、视频和复核权限。临时工作区中的鉴权、轮次、分段获取和一次性复核均通过。Chrome 播放到第 4 秒时，左侧首帧保留，右侧气球与背景位置变化正常。浏览器未在用户演示记录提交复核意见。详见 independent.md 第 01 至 03 项。 详见 .sdd/test-reports/T-001.md。 D-007 由 T-013 改动。 T-013 已通过。"
+    },
+    {
+      "id": "T-002",
+      "title": "按标准核验多层 Skill 与 Agent 执行证据",
+      "type": "agent",
+      "description": "将基线中的表行改错，保持最终答案不变，检查具体报错。",
+      "source_feature": "F-002",
+      "acceptanceCriteria": [
+        "[AC-201] 运行本地示例，至少包含三层 Skill、按输入分支、表依据、节点和最终结果检查；存在单 Skill、正例、边界、反例与缺证据。",
+        "[AC-202] 保持最终答案相同，改错节点或表行，测试能报错并指出具体位置；中间产出错、最终产出错和缺轨迹各有独立证据。",
+        "[AC-203] 可导入已有运行器产生的结构化轨迹；校验关联和版本，提供可复现的自动测试及接入协议。",
+        "[AC-401] 覆盖单 Agent、跨 Agent 的协作及端到端产出。正确终值配错误路径仍判失败。",
+        "[AC-402] 比较同一批样本中两套系统提示词的结果，按用例看保护项、交接和输出差异，提供带原因的发布建议。",
+        "[AC-403] 真实接入可导入同口径两组轨迹，区分配置、提示词、输入变化与数据不足。未跑真实模型时明确模拟范围，不能作生产安全承诺。"
+      ],
+      "technicalChecks": [
+        "[FLOW-001-TC1] 单 Skill 与三层调用覆盖边界两侧，替换表行、错父、重复、越权、错中间值均可定位，正确终值不能抵消 ",
+        "[FLOW-001-TC2] 非法父链或未知版本拒绝，缺一侧报证据不足；同输入重复评分结论一致 ",
+        "[FLOW-001-TC3] 只补费用的目标修复，同时日期或收件人保护项退步，显示各自原因并阻断 "
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-002 评测一条 Skill 链实际怎样完成任务"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-004 Agent、多 Agent 与系统提示词变更回归"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "FLOW-001 执行与比较 · REQ-002、004"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/env-policy.md",
+        "specification/core/naming.md"
+      ],
+      "write_scope": [
+        "app/regression.py",
+        "docs/regression-schema.md",
+        "tests/test_regression*.py"
+      ],
+      "dependencies": [],
+      "priority": 2,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -m unittest discover -s tests -p 'test_regression*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，将基线中的表行改错，保持最终答案不变，检查具体报错。"
+        }
+      ],
+      "externalServices": [],
+      "status": "passed",
+      "retry_count": 0,
+      "test_doc_status": "written",
+      "notes": "同一终值下故意改表行、父节点、交接及节点返回值均能定位。两侧条件不同不直接比较，缺轨迹单独显示。详见 independent.md 第 04 至 09 项。 详见 .sdd/test-reports/T-002.md。"
+    },
+    {
+      "id": "T-003",
+      "title": "建立测试集并运行两版提示词",
+      "type": "cli",
+      "description": "跑费用更新示例，检查本次目标已达成和历史日期被改坏同时出现。",
+      "source_feature": "F-003",
+      "acceptanceCriteria": [
+        "[AC-201] 运行本地示例，至少包含三层 Skill、按输入分支、表依据、节点和最终结果检查；存在单 Skill、正例、边界、反例与缺证据。",
+        "[AC-202] 保持最终答案相同，改错节点或表行，测试能报错并指出具体位置；中间产出错、最终产出错和缺轨迹各有独立证据。",
+        "[AC-203] 可导入已有运行器产生的结构化轨迹；校验关联和版本，提供可复现的自动测试及接入协议。",
+        "[AC-301] 能在界面发起演示回归、查看按例展开的树状路径、比较偏差并导出报告。",
+        "[AC-302] 提供版本化数据集构建指南、导入和校验、离线执行、与现有工具评测的边界说明。",
+        "[AC-303] 配置不覆盖旧版、重复执行保留历史，重启可追溯。完整包可离线运行测试。",
+        "[AC-401] 覆盖单 Agent、跨 Agent 的协作及端到端产出。正确终值配错误路径仍判失败。",
+        "[AC-402] 比较同一批样本中两套系统提示词的结果，按用例看保护项、交接和输出差异，提供带原因的发布建议。",
+        "[AC-403] 真实接入可导入同口径两组轨迹，区分配置、提示词、输入变化与数据不足。未跑真实模型时明确模拟范围，不能作生产安全承诺。"
+      ],
+      "technicalChecks": [],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-002 评测一条 Skill 链实际怎样完成任务"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-003 维护评测集与回归证据"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-004 Agent、多 Agent 与系统提示词变更回归"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/env-policy.md",
+        "specification/core/naming.md"
+      ],
+      "write_scope": [
+        "app/scenarios.py",
+        "evals/",
+        "regress.py",
+        "tests/test_scenarios.py",
+        "docs/EVALS.md",
+        "tests/test_capture.py",
+        "docs/CAPTURE.md"
+      ],
+      "dependencies": [],
+      "priority": 3,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -m unittest discover -s tests -p 'test_scenarios.py'",
+          "cwd": ".",
+          "expected": "退出码 0，跑费用更新示例，检查本次目标已达成和历史日期被改坏同时出现。"
+        },
+        {
+          "command": "python3 -m unittest discover -s tests -p 'test_capture.py'",
+          "cwd": ".",
+          "expected": "退出码 0，采集两次独立执行的调用关系和产出并可离线重放。"
+        }
+      ],
+      "externalServices": [],
+      "status": "passed",
+      "retry_count": 0,
+      "test_doc_status": "written",
+      "notes": "7 条样本重放通过。初次候选修复缺费时覆盖日期，收窄指令后历史保护 6/6。Python 同步采集器覆盖嵌套、缺失、输入副本、异常与双侧回放。详见 v1-v2.json、v1-v3.json 与 tests/test_capture.py。 详见 .sdd/test-reports/T-003.md。"
+    },
+    {
+      "id": "T-004",
+      "title": "在后台对照证据、留档、导出并回归",
+      "type": "integration",
+      "description": "进入回归测试，导出样例后导入并比对历史报告；复核页核实视频与结论。",
+      "source_feature": "F-004",
+      "acceptanceCriteria": [
+        "[AC-101] 打开图生视频示例能看到一张真实图片和同首帧静音视频，视频可控、可拖动。演示有明确标识。",
+        "[AC-102] 真实工作区可绑定本轮原图和产物。未授权访问、越界文件、错轮次上报和不支持的内容应被拒绝。预览能处理范围请求。",
+        "[AC-103] 复核人可以一边查看产出一边核对标准、填结论和原因。缺少关键素材时不会被误导，已有记录和权限保留。",
+        "[AC-301] 能在界面发起演示回归、查看按例展开的树状路径、比较偏差并导出报告。",
+        "[AC-302] 提供版本化数据集构建指南、导入和校验、离线执行、与现有工具评测的边界说明。",
+        "[AC-303] 配置不覆盖旧版、重复执行保留历史，重启可追溯。完整包可离线运行测试。",
+        "[AC-401] 覆盖单 Agent、跨 Agent 的协作及端到端产出。正确终值配错误路径仍判失败。",
+        "[AC-402] 比较同一批样本中两套系统提示词的结果，按用例看保护项、交接和输出差异，提供带原因的发布建议。",
+        "[AC-403] 真实接入可导入同口径两组轨迹，区分配置、提示词、输入变化与数据不足。未跑真实模型时明确模拟范围，不能作生产安全承诺。"
+      ],
+      "technicalChecks": [
+        "[API-004-TC1] 观察员不能运行，调度员不能维护测试集；非法包不入库，重复运行留两份记录 ",
+        "[API-005-TC1] 重启后按 ID 读回旧报告，导出与历史一致，生产合格率未变化 "
+      ],
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-001 在同一屏核对原图与成片"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-003 维护评测集与回归证据"
+        },
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-004 Agent、多 Agent 与系统提示词变更回归"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-004 导入与运行 · REQ-002～004"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "API-005 历史与导出 · REQ-003、004"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "卡片与评测"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/env-policy.md",
+        "specification/core/naming.md"
+      ],
+      "write_scope": [
+        "app/lab.py",
+        "app/static/lab.js",
+        "app/static/evidence.css",
+        "app/__init__.py",
+        "app/static/core.js",
+        "app/static/control.js",
+        "app/static/views.js",
+        "app/templates/index.html",
+        "app/seed.py",
+        "tests/test_lab.py",
+        "tests/test_render.py",
+        "tests/render.cjs",
+        "docs/QUALITY.md",
+        "README.md",
+        "docs/acceptance/",
+        "app/static/dialogs.js",
+        "tests/test_acceptance.py",
+        "docs/decisions.md",
+        "docs/tech-spec.md",
+        ".gitignore",
+        "docs/PRD.md"
+      ],
+      "dependencies": [
+        "T-001",
+        "T-002",
+        "T-003"
+      ],
+      "priority": 4,
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，进入回归测试，导出样例后导入并比对历史报告；复核页核实视频与结论。"
+        }
+      ],
+      "externalServices": [],
+      "status": "passed",
+      "retry_count": 0,
+      "test_doc_status": "written",
+      "notes": "在 Chrome 发起示例并查看 P-01 产出、提示词和 P-05 双侧九步树。对照包按存档直接导出修复数字往返精度，复验见 independent.md 第 10 至 12 项。修正提示词的第二次运行由 API 和渲染测试覆盖。 详见 .sdd/test-reports/T-004.md。"
+    },
+    {
+      "id": "T-005",
+      "title": "登录态、角色授权、模块数据和成员生命周期",
+      "type": "backend",
+      "description": "登录态、角色授权、模块数据和成员生命周期",
+      "source_feature": "F-005",
+      "acceptanceCriteria": [
+        "[AC-501] 模板设计师能维护模板。测试员能制定标准、复核素材和执行回归。两者默认均不能查看或修改服务器。",
+        "[AC-502] 单独授予某成员服务器查看权限不会连带授予修改和签发令牌权限。降低权限、重设密码或停用后旧会话失效。保留原库和管理员。",
+        "[AC-503] 从页面、导航、搜索、直接访问、上传、下载和写入接口核查授权边界，隐藏模块的数据不返回。"
+      ],
+      "technicalChecks": [
+        "正式与演示工作区隔离，旧数据兼容，不在日志或状态中公开凭据。"
+      ],
+      "externalServices": [],
+      "dependencies": [],
+      "priority": 5,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.3 登录、分工与界面规范"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "2.3 访问控制与视图"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "登录和权限"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/access.py",
+        "app/__init__.py",
+        "app/store.py",
+        "app/media.py",
+        "app/lab.py",
+        "tests/test_access.py"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test_access.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "已完成本地验证，参见 .sdd/test-reports/T-005.md。用户体验验收另行记录。"
+    },
+    {
+      "id": "T-006",
+      "title": "正式与演示工作区的账号登录",
+      "type": "frontend",
+      "description": "正式与演示工作区的账号登录",
+      "source_feature": "F-006",
+      "acceptanceCriteria": [
+        "[AC-601] 无参数命令默认启动真实工作区的生产环境。首次由使用者自行设置管理员凭据。后续凭账号和密码登录，可退出。未登录不下发业务数据。",
+        "[AC-602] 演示和真实工作区均以账号加密码登录，按登录账号读取权限。每个环境的数据库及会话独立。",
+        "[AC-603] 升级保留现有成员和单独授权。旧版角色选择与成员预览不能登录，正式工作区不含演示账号。"
+      ],
+      "technicalChecks": [
+        "正式与演示工作区隔离，旧数据兼容，不在日志或状态中公开凭据。"
+      ],
+      "externalServices": [],
+      "dependencies": [],
+      "priority": 6,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.3 登录、分工与界面规范"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "2.3 访问控制与视图"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "登录和权限"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/static/auth-ui.js",
+        "app/static/auth-ui.css",
+        "run.py",
+        "启动演示.command",
+        "启动工作区.command",
+        "app/demo_views.py",
+        "tests/test_demo_views.py",
+        "tests/test_demo_seed.py"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test_render.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "已完成本地验证，参见 .sdd/test-reports/T-006.md。用户体验验收另行记录。 当前以 2.4 账号密码登录为准，旧体验身份入口已取消。"
+    },
+    {
+      "id": "T-007",
+      "title": "同排卡片等高和操作栏对齐",
+      "type": "frontend",
+      "description": "同排卡片等高和操作栏对齐",
+      "source_feature": "F-007",
+      "acceptanceCriteria": [
+        "[AC-701] 同行并列卡片按最长内容等高，底部操作组对齐。窄屏单列自然高度，表单、按钮和主要内容可用。",
+        "[AC-702] 将卡片规范、登录状态、角色矩阵、操作反馈及验收步骤写入 Design.doc，附项目和自动化测试。"
+      ],
+      "technicalChecks": [
+        "正式与演示工作区隔离，旧数据兼容，不在日志或状态中公开凭据。"
+      ],
+      "externalServices": [],
+      "dependencies": [],
+      "priority": 7,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.3 登录、分工与界面规范"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "2.3 访问控制与视图"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "卡片与评测"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/static/layout.css",
+        "tests/test_layout.py",
+        "tests/layout.js"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "已完成本地验证，参见 .sdd/test-reports/T-007.md。用户体验验收另行记录。"
+    },
+    {
+      "id": "T-008",
+      "title": "成员管理、前后端权限联调与设计验收",
+      "type": "integration",
+      "description": "成员管理、前后端权限联调与设计验收",
+      "source_feature": "F-008",
+      "acceptanceCriteria": [
+        "[AC-501] 模板设计师能维护模板。测试员能制定标准、复核素材和执行回归。两者默认均不能查看或修改服务器。",
+        "[AC-502] 单独授予某成员服务器查看权限不会连带授予修改和签发令牌权限。降低权限、重设密码或停用后旧会话失效。保留原库和管理员。",
+        "[AC-503] 从页面、导航、搜索、直接访问、上传、下载和写入接口核查授权边界，隐藏模块的数据不返回。",
+        "[AC-601] 无参数命令默认启动真实工作区的生产环境。首次由使用者自行设置管理员凭据。后续凭账号和密码登录，可退出。未登录不下发业务数据。",
+        "[AC-602] 演示和真实工作区均以账号加密码登录，按登录账号读取权限。每个环境的数据库及会话独立。",
+        "[AC-701] 同行并列卡片按最长内容等高，底部操作组对齐。窄屏单列自然高度，表单、按钮和主要内容可用。",
+        "[AC-702] 将卡片规范、登录状态、角色矩阵、操作反馈及验收步骤写入 Design.doc，附项目和自动化测试。"
+      ],
+      "technicalChecks": [
+        "正式与演示工作区隔离，旧数据兼容，不在日志或状态中公开凭据。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-005",
+        "T-006",
+        "T-007"
+      ],
+      "priority": 8,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.3 登录、分工与界面规范"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "2.3 访问控制与视图"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "登录和权限"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/static/core.js",
+        "app/static/dialogs.js",
+        "app/static/control.js",
+        "app/static/views.js",
+        "app/static/quality.js",
+        "app/static/lab.js",
+        "app/static/media-ui.js",
+        "app/static/permissions.js",
+        "app/static/permissions.css",
+        "app/templates/index.html",
+        "tests/test_render.py",
+        "tests/render.cjs",
+        "README.md",
+        "docs/",
+        "Design.doc",
+        "WORKER.md"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "已完成本地验证，参见 .sdd/test-reports/T-008.md。用户体验验收另行记录。 当前以 2.4 账号密码登录为准，旧体验身份入口已取消。"
+    },
+    {
+      "id": "T-009",
+      "title": "账号登录、授权迁移、持久变更记录和工作区视觉更新",
+      "type": "integration",
+      "description": "账号登录、授权迁移、持久变更记录和工作区视觉更新",
+      "source_feature": "F-009",
+      "acceptanceCriteria": [
+        "[AC-801] 同一套账号密码界面支持用户名、邮箱、退出与改密。升级保留原账号和单独授权，正式库不写入演示账号。",
+        "[AC-802] 管理员能按对象、原因、操作者与结果查询持久记录。授权详情显示实际增减项，失败操作不落业务变更。",
+        "[AC-803] 五种视口下登录表单、筛选按钮、权限抽屉和变更详情可用。同行卡片等高，减弱动态时保留文字反馈。"
+      ],
+      "technicalChecks": [
+        "正式与演示工作区隔离，旧数据兼容，不在日志或状态中公开凭据。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-008"
+      ],
+      "priority": 9,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.4 账号和变更追踪"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "2.4 变更记录 · REQ-008"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "登录与变更记录参考"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/",
+        "tests/",
+        "docs/",
+        "README.md",
+        "Design.doc",
+        "run.py"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "验证结果见 .sdd/test-reports/T-009.md。人工体验待用户确认。"
+    },
+    {
+      "id": "T-010",
+      "title": "开发、测试与生产环境隔离，主子任务与多产品公平调度",
+      "type": "integration",
+      "description": "开发、测试与生产环境隔离，主子任务与多产品公平调度",
+      "source_feature": "F-010",
+      "acceptanceCriteria": [
+        "[AC-901] 登录页和工作区顶栏显示当前环境，演示入口保留明确标识。可从顶栏切换到同模式的其他入口。两个 macOS 启动文件分别启动真实或演示的全部三个环境。已有端口被占用时给出提示。",
+        "[AC-902] 各环境独立保存账号与授权、任务、节点及令牌、调度策略、评测、归档和变更记录。外环境会话或节点令牌不能取得访问权。每个演示环境使用自己的初始密码文件，均不接收真实节点。",
+        "[AC-903] 升级保留已有正式库的生产入口和原演示库的测试入口，保留现有账号及个人授权。缺少环境标记的旧库仅能在原入口升级。重复启动不重复创建演示任务组，不覆盖用户的已有任务。",
+        "[AC-1001] 在任务中心通过「新建任务」一次创建主任务和 1 至 100 个子任务，支持公共参数与单项完整输入，也可向现有主任务追加一项。可按主、子编号搜索和复制编号，在主任务行展开子项。按编号接口可读取当前环境中的主任务摘要或执行项详情。",
+        "[AC-1002] 每个子任务拥有自己的编号、节点、轮次、进度和结果。主任务不进入领取队列，不重复计入执行量。总进度取各项当前进度的平均值向下取整。显示完成数、失败数、取消数和各项状态。单项取消或重试不改动其他项，旧轮次不能更新新结果。",
+        "[AC-1003] 创建和追加遵循任务权限，子项的节点指定、优先卡和详情字段均按对应权限处理。拒绝嵌套、无效关联和超限输入。任一项校验失败时，本次主任务和子任务都不保存。",
+        "[AC-1101] 先过滤节点能力、任务绑定和暂停状态。P1、P2、P3 持续竞争同一节点时，默认 100 次成功领取中分别占 50、30、20 次。缺少候选的等级让出机会，同级产品轮流派发。切换节点、空领或刷新预览不应消耗不适用的竞争轮次。",
+        "[AC-1102] 在同一产品内优先派发受保护任务，再派发持卡任务和普通任务。保留人工优先级，默认每等 5 分钟提一级，最高为紧急。满 15 分钟按入队时间进入保护，普通任务不再被新卡超过。恢复派发或重试重新计时。",
+        "[AC-1103] 成员按权限查看参考顺位、等待、提权或阻塞原因。管理员可调整产品、等级权重和等待窗口，设置优先卡。保存冲突时拒绝覆盖，变更可追踪。下一次领取采用新策略，在跑任务继续执行。"
+      ],
+      "technicalChecks": [
+        "六个本地工作区的账号、会话、节点凭据与数据库互相隔离。",
+        "同一节点持续积压一百次领取后核对各档启动机会，等待提权和保护按秒验证。",
+        "每次修改不跨产品继承优先卡，策略更新有版本和审计。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-009"
+      ],
+      "priority": 10,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.5 环境、任务组织和调度"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "FLOW-002 领取、上报与重试 · REQ-010、REQ-011"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "环境、任务与队列"
+        },
+        {
+          "path": "docs/SCHEDULER.md",
+          "section": "一次领取如何决定"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/",
+        "tests/",
+        "docs/",
+        "README.md",
+        "Design.doc",
+        "run.py",
+        "WORKER.md",
+        ".env.example",
+        "启动演示.command",
+        "启动工作区.command"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "本地验证结果见 .sdd/test-reports/T-010.md。未接入业务网关或计费服务。用户体验待验收。 AC-1001 随 2.5.1 调整为行内展开，参见 T-011。 D-007 由 T-013 改动。 T-013 已通过。"
+    },
+    {
+      "id": "T-011",
+      "title": "任务中心按层级展开子任务，统一新建入口",
+      "type": "integration",
+      "description": "任务中心按层级展开子任务，统一新建入口",
+      "source_feature": "F-011",
+      "acceptanceCriteria": [
+        "[AC-1201] 取消顶部主任务预览和任务分类标签。初始列表仅含主任务和独立任务。点击主任务行原地展开，再点击收起。子任务按提交顺序缩进显示，各有编号、状态和进度。名称与编号分列，点击编号复制，点击子任务或独立任务行打开详情。",
+        "[AC-1202] 统一从「新建任务」提交。默认创建独立任务，勾选「拆分为子任务」可填写子任务清单并创建主任务。已有主任务行提供「添加子任务」。创建和追加沿用现有权限及整组校验。",
+        "[AC-1203] 按顶层任务分页，展开的子项不占用其他顶层任务的名额。搜索命中子项时显示所属主任务，仍需点击展开，展开后保留完整子项列表。任务中心的展开状态不影响调度队列和实际领取。"
+      ],
+      "technicalChecks": [
+        "刷新保留展开状态，收起时清除隐藏项选择，主任务不参与批量执行。",
+        "按顶层数分页，查询子项可定位父项，调度队列仍只包含执行项。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-010"
+      ],
+      "priority": 11,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.5.1 任务中心"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "UI-02 任务中心的展开列表 · REQ-012"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "任务中心 · AC-1001 至 AC-1003、AC-1201 至 AC-1203"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/static/",
+        "tests/",
+        "docs/",
+        "README.md",
+        "Design.doc"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "浏览器及临时库验证见 .sdd/test-reports/T-011.md。用户体验待验收。"
+    },
+    {
+      "id": "T-012",
+      "title": "主任务暂缓汇总与执行项筛选、导出一致性",
+      "type": "integration",
+      "description": "主任务暂缓汇总与执行项筛选、导出一致性",
+      "source_feature": "F-012",
+      "acceptanceCriteria": [
+        "[AC-1301] 没有运行和非暂缓排队项、且仍有暂缓子项时，主任务显示暂缓。每个子项只计一次，状态按运行、排队、暂缓、失败、取消、成功依次汇总。",
+        "[AC-1302] 同一个执行项必须同时匹配状态、产品、节点、优先级与搜索。主任务名称、编号或负责人可匹配搜索。命中后保留整组展开上下文，CSV 只导出命中的执行项，每个入选主任务都至少有一项可导出。",
+        "[AC-1303] 暂缓项不可被领取。恢复派发、失败重试及批量操作后重新读取，组状态、进度、计数与当前轮次一致，编号和从属关系不变。"
+      ],
+      "technicalChecks": [
+        "六类计数之和等于总数，暂缓不修改底层 queued 状态。",
+        "组合筛选不得跨子项匹配，整组展开不改变导出结果。",
+        "刷新、切页和发起批量操作前排除已隐藏的任务，禁止空提交。",
+        "趋势图新采样排除暂停项，保留历史快照。"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-011"
+      ],
+      "priority": 12,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "2.5.2 任务状态与筛选"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "UI-03 状态、筛选和导出 · REQ-013"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "主任务状态 · AC-1301 至 AC-1303"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/task_groups.py",
+        "app/static/",
+        "tests/",
+        "docs/",
+        "README.md",
+        "Design.doc",
+        "app/monitor.py"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "T-012 8 组全部通过。BUG-012 修复 4 项原始失败，BUG-013 补测 2 项由失败转通过。定向 18/18。Safari 原生保存未授权，文件字节与导出逻辑已核对。详见 test-T-012.md。"
+    },
+    {
+      "id": "T-013",
+      "title": "同源双视频同步对照与逐条复核",
+      "type": "integration",
+      "description": "同源双视频同步对照与逐条复核",
+      "source_feature": "F-013",
+      "acceptanceCriteria": [
+        "[AC-1401] 同一主任务下相同工具和标准版本的两次成功输出，在当前轮次绑定相同原图和各自视频时，从任一条记录进入都显示一张原图和两段视频。缺少唯一匹配时仍显示本条内容。",
+        "[AC-1402] 桌面左图右双片，参数从小到大排列。同步播放、暂停、重播、拖动及逐帧对照无需切换窗口。加载失败有提示。",
+        "[AC-1403] 复核对象可切换，切换时保留进度与各自草稿。提交只更新选中的轮次，已复核内容仍可对照。沿用评测读取和复核权限。"
+      ],
+      "technicalChecks": [
+        "同源绑定使用实际图片字节",
+        "单个时间轴和两个独立判定目标",
+        "匹配失败保留原复核入口"
+      ],
+      "externalServices": [],
+      "dependencies": [
+        "T-001",
+        "T-010"
+      ],
+      "priority": 13,
+      "context_files": [
+        {
+          "path": "docs/PRD.md",
+          "section": "REQ-014 在同一张原图上比较两段视频"
+        },
+        {
+          "path": "docs/tech-spec.md",
+          "section": "同源视频匹配与复核 · REQ-014"
+        },
+        {
+          "path": "docs/ui-style.md",
+          "section": "同源双视频复核"
+        }
+      ],
+      "rules_files": [
+        "specification/core/security.md",
+        "specification/core/naming.md",
+        "specification/core/env-policy.md"
+      ],
+      "write_scope": [
+        "app/media.py",
+        "app/static/",
+        "app/templates/index.html",
+        "tests/",
+        "docs/",
+        "Design.doc",
+        "README.md"
+      ],
+      "review_mode": "tester",
+      "verification": [
+        {
+          "command": "python3 -B -m unittest discover -s tests -p 'test*.py'",
+          "cwd": ".",
+          "expected": "退出码 0，满足关联验收要求。"
+        },
+        {
+          "command": "node --test tests/media_sync.cjs",
+          "cwd": ".",
+          "expected": "同步、异常和清理测试通过。"
+        }
+      ],
+      "status": "passed",
+      "test_doc_status": "written",
+      "retry_count": 0,
+      "notes": "D-007 · 同源配对、同步播放与独立评测已验收，详见 test-T-013.md。"
+    }
+  ],
+  "schema_version": 2
+}

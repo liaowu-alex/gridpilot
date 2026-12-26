@@ -1,0 +1,3 @@
+row,minimum_fen,maximum_fen,action
+small,0,99999,免审
+standard,100000,,复核

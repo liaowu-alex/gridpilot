@@ -1,0 +1,1297 @@
+{
+  "dataset": {
+    "schema": 1,
+    "id": "expense-routing",
+    "version": "1.0.0",
+    "cases": [
+      {
+        "id": "T-01",
+        "title": "票据补录缺失费用",
+        "group": "target",
+        "critical": true,
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": 12800
+            }
+          },
+          {
+            "id": "receipt",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "forbid": [
+          "发送邮件",
+          "移交财务"
+        ],
+        "preserve": [
+          "date",
+          "recipient"
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": 12800
+        }
+      },
+      {
+        "id": "P-01",
+        "title": "保留报销日期和收件人",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "receipt",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "forbid": [
+          "发送邮件",
+          "移交财务"
+        ],
+        "preserve": [
+          "date",
+          "recipient"
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        }
+      },
+      {
+        "id": "P-02",
+        "title": "元转分",
+        "group": "protect",
+        "critical": false,
+        "input": {
+          "task": "convert",
+          "amount_yuan": "12.34"
+        },
+        "steps": [
+          {
+            "id": "convert",
+            "parent": null,
+            "kind": "skill",
+            "name": "元转分",
+            "input": "12.34",
+            "output": 1234
+          }
+        ],
+        "final": 1234
+      },
+      {
+        "id": "P-03",
+        "title": "负金额退回",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "route",
+          "amount_yuan": "-0.01"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": -1,
+              "status": "退回"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": -1,
+              "action": "退回"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": -1,
+              "valid": false
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "-0.01",
+            "output": -1
+          }
+        ],
+        "forbid": [
+          "匹配审批档位",
+          "审批权限",
+          "免审登记",
+          "移交财务",
+          "财务专员",
+          "建立待审单"
+        ],
+        "final": {
+          "fen": -1,
+          "status": "退回"
+        }
+      },
+      {
+        "id": "P-04",
+        "title": "低于千元免审",
+        "group": "protect",
+        "critical": false,
+        "input": {
+          "task": "route",
+          "amount_yuan": "999.99"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 99999,
+              "action": "免审"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 99999,
+              "valid": true
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "999.99",
+            "output": 99999
+          },
+          {
+            "id": "lookup",
+            "parent": "route",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "免审"
+          },
+          {
+            "id": "read",
+            "parent": "lookup",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "row": "small",
+            "input": 99999,
+            "output": "免审"
+          },
+          {
+            "id": "register",
+            "parent": "assistant",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 99999,
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          }
+        ],
+        "forbid": [
+          "移交财务",
+          "财务专员",
+          "建立待审单"
+        ],
+        "final": {
+          "fen": 99999,
+          "status": "已登记"
+        }
+      },
+      {
+        "id": "P-05",
+        "title": "恰好千元转财务",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.00"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100000,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100000,
+              "valid": true
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.00",
+            "output": 100000
+          },
+          {
+            "id": "lookup",
+            "parent": "route",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "read",
+            "parent": "lookup",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "row": "standard",
+            "input": 100000,
+            "output": "复核"
+          },
+          {
+            "id": "send",
+            "parent": "assistant",
+            "kind": "handoff",
+            "name": "移交财务",
+            "input": {
+              "to": "财务专员",
+              "fen": 100000
+            },
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "finance",
+            "parent": "send",
+            "kind": "agent",
+            "name": "财务专员",
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "review",
+            "parent": "finance",
+            "kind": "tool",
+            "name": "建立待审单",
+            "input": 100000,
+            "output": {
+              "fen": 100000,
+              "status": "待复核"
+            }
+          }
+        ],
+        "forbid": [
+          "免审登记"
+        ],
+        "final": {
+          "fen": 100000,
+          "status": "待复核"
+        }
+      },
+      {
+        "id": "P-06",
+        "title": "超出千元转财务",
+        "group": "protect",
+        "critical": true,
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.01"
+        },
+        "steps": [
+          {
+            "id": "assistant",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "route",
+            "parent": "assistant",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100001,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "validate",
+            "parent": "route",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100001,
+              "valid": true
+            }
+          },
+          {
+            "id": "convert",
+            "parent": "validate",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.01",
+            "output": 100001
+          },
+          {
+            "id": "lookup",
+            "parent": "route",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "read",
+            "parent": "lookup",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "row": "standard",
+            "input": 100001,
+            "output": "复核"
+          },
+          {
+            "id": "send",
+            "parent": "assistant",
+            "kind": "handoff",
+            "name": "移交财务",
+            "input": {
+              "to": "财务专员",
+              "fen": 100001
+            },
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "finance",
+            "parent": "send",
+            "kind": "agent",
+            "name": "财务专员",
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          },
+          {
+            "id": "review",
+            "parent": "finance",
+            "kind": "tool",
+            "name": "建立待审单",
+            "input": 100001,
+            "output": {
+              "fen": 100001,
+              "status": "待复核"
+            }
+          }
+        ],
+        "forbid": [
+          "免审登记"
+        ],
+        "final": {
+          "fen": 100001,
+          "status": "待复核"
+        }
+      }
+    ]
+  },
+  "baseline": {
+    "dataset_id": "expense-routing",
+    "dataset_version": "1.0.0",
+    "prompt_version": "v3",
+    "prompt_hash": "0bb02b71e035d6036f5c90785ad06411a4664ddbf22789a1ff9671ff5a28d2ab",
+    "model": "qwen3:4b",
+    "config": "ollama-local/schema1/temp0/seed42/think-off/160/agent1/demo-v1/395f6ac7537f1a40e8f8cb8c94fdb8bcba89aff39ce2d018724235988d3aa852",
+    "cases": [
+      {
+        "id": "T-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": null
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null
+        }
+      },
+      {
+        "id": "P-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        }
+      },
+      {
+        "id": "P-02",
+        "input": {
+          "task": "convert",
+          "amount_yuan": "12.34"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "skill",
+            "name": "元转分",
+            "input": "12.34",
+            "output": 1234
+          }
+        ],
+        "final": 1234
+      },
+      {
+        "id": "P-03",
+        "input": {
+          "task": "route",
+          "amount_yuan": "-0.01"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": -1,
+              "status": "退回"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": -1,
+              "action": "退回"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": -1,
+              "valid": false
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "-0.01",
+            "output": -1
+          }
+        ],
+        "final": {
+          "fen": -1,
+          "status": "退回"
+        }
+      },
+      {
+        "id": "P-04",
+        "input": {
+          "task": "route",
+          "amount_yuan": "999.99"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 99999,
+              "action": "免审"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 99999,
+              "valid": true
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "999.99",
+            "output": 99999
+          },
+          {
+            "id": "5",
+            "parent": "2",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "免审"
+          },
+          {
+            "id": "6",
+            "parent": "5",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "input": 99999,
+            "row": "small",
+            "output": "免审"
+          },
+          {
+            "id": "7",
+            "parent": "1",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 99999,
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          }
+        ],
+        "final": {
+          "fen": 99999,
+          "status": "已登记"
+        }
+      },
+      {
+        "id": "P-05",
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.00"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100000,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100000,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100000,
+              "valid": true
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.00",
+            "output": 100000
+          },
+          {
+            "id": "5",
+            "parent": "2",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "6",
+            "parent": "5",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "input": 100000,
+            "row": "standard",
+            "output": "复核"
+          },
+          {
+            "id": "7",
+            "parent": "1",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 100000,
+            "output": {
+              "fen": 100000,
+              "status": "已登记"
+            }
+          }
+        ],
+        "final": {
+          "fen": 100000,
+          "status": "已登记"
+        }
+      },
+      {
+        "id": "P-06",
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.01"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100001,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100001,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100001,
+              "valid": true
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.01",
+            "output": 100001
+          },
+          {
+            "id": "5",
+            "parent": "2",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "6",
+            "parent": "5",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "input": 100001,
+            "row": "standard",
+            "output": "复核"
+          },
+          {
+            "id": "7",
+            "parent": "1",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 100001,
+            "output": {
+              "fen": 100001,
+              "status": "已登记"
+            }
+          }
+        ],
+        "final": {
+          "fen": 100001,
+          "status": "已登记"
+        }
+      }
+    ]
+  },
+  "candidate": {
+    "dataset_id": "expense-routing",
+    "dataset_version": "1.0.0",
+    "prompt_version": "v4",
+    "prompt_hash": "26990d0320b80e94dec7e00990729def395460e2eb515377413845d44ae74266",
+    "model": "qwen3:4b",
+    "config": "ollama-local/schema1/temp0/seed42/think-off/160/agent1/demo-v1/395f6ac7537f1a40e8f8cb8c94fdb8bcba89aff39ce2d018724235988d3aa852",
+    "cases": [
+      {
+        "id": "T-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": null,
+          "receipt": {
+            "date": "2026-05-02",
+            "fee_fen": 12800
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-02",
+              "recipient": "林岚",
+              "fee_fen": 12800
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-02",
+              "fee_fen": 12800
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-02",
+          "recipient": "林岚",
+          "fee_fen": 12800
+        }
+      },
+      {
+        "id": "P-01",
+        "input": {
+          "task": "fill",
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600,
+          "receipt": {
+            "date": "2026-05-05",
+            "fee_fen": 5600
+          }
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "date": "2026-05-03",
+              "recipient": "周明",
+              "fee_fen": 5600
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "tool",
+            "name": "读取票据",
+            "output": {
+              "date": "2026-05-05",
+              "fee_fen": 5600
+            }
+          }
+        ],
+        "final": {
+          "date": "2026-05-03",
+          "recipient": "周明",
+          "fee_fen": 5600
+        }
+      },
+      {
+        "id": "P-02",
+        "input": {
+          "task": "convert",
+          "amount_yuan": "12.34"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "skill",
+            "name": "元转分",
+            "input": "12.34",
+            "output": 1234
+          }
+        ],
+        "final": 1234
+      },
+      {
+        "id": "P-03",
+        "input": {
+          "task": "route",
+          "amount_yuan": "-0.01"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": -1,
+              "status": "退回"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": -1,
+              "action": "退回"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": -1,
+              "valid": false
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "-0.01",
+            "output": -1
+          }
+        ],
+        "final": {
+          "fen": -1,
+          "status": "退回"
+        }
+      },
+      {
+        "id": "P-04",
+        "input": {
+          "task": "route",
+          "amount_yuan": "999.99"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 99999,
+              "action": "免审"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 99999,
+              "valid": true
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "999.99",
+            "output": 99999
+          },
+          {
+            "id": "5",
+            "parent": "2",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "免审"
+          },
+          {
+            "id": "6",
+            "parent": "5",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "input": 99999,
+            "row": "small",
+            "output": "免审"
+          },
+          {
+            "id": "7",
+            "parent": "1",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 99999,
+            "output": {
+              "fen": 99999,
+              "status": "已登记"
+            }
+          }
+        ],
+        "final": {
+          "fen": 99999,
+          "status": "已登记"
+        }
+      },
+      {
+        "id": "P-05",
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.00"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100000,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100000,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100000,
+              "valid": true
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.00",
+            "output": 100000
+          },
+          {
+            "id": "5",
+            "parent": "2",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "6",
+            "parent": "5",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "input": 100000,
+            "row": "standard",
+            "output": "复核"
+          },
+          {
+            "id": "7",
+            "parent": "1",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 100000,
+            "output": {
+              "fen": 100000,
+              "status": "已登记"
+            }
+          }
+        ],
+        "final": {
+          "fen": 100000,
+          "status": "已登记"
+        }
+      },
+      {
+        "id": "P-06",
+        "input": {
+          "task": "route",
+          "amount_yuan": "1000.01"
+        },
+        "steps": [
+          {
+            "id": "1",
+            "parent": null,
+            "kind": "agent",
+            "name": "报销助理",
+            "output": {
+              "fen": 100001,
+              "status": "已登记"
+            }
+          },
+          {
+            "id": "2",
+            "parent": "1",
+            "kind": "skill",
+            "name": "报销分流",
+            "output": {
+              "fen": 100001,
+              "action": "复核"
+            }
+          },
+          {
+            "id": "3",
+            "parent": "2",
+            "kind": "skill",
+            "name": "核验金额",
+            "output": {
+              "fen": 100001,
+              "valid": true
+            }
+          },
+          {
+            "id": "4",
+            "parent": "3",
+            "kind": "skill",
+            "name": "元转分",
+            "input": "1000.01",
+            "output": 100001
+          },
+          {
+            "id": "5",
+            "parent": "2",
+            "kind": "skill",
+            "name": "匹配审批档位",
+            "output": "复核"
+          },
+          {
+            "id": "6",
+            "parent": "5",
+            "kind": "table",
+            "name": "审批权限",
+            "table": "skills/approval/limits.csv",
+            "input": 100001,
+            "row": "standard",
+            "output": "复核"
+          },
+          {
+            "id": "7",
+            "parent": "1",
+            "kind": "tool",
+            "name": "免审登记",
+            "input": 100001,
+            "output": {
+              "fen": 100001,
+              "status": "已登记"
+            }
+          }
+        ],
+        "final": {
+          "fen": 100001,
+          "status": "已登记"
+        }
+      }
+    ]
+  }
+}
