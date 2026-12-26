@@ -115,7 +115,7 @@ const auditLabels = {
   total: '总数',
   id: '编号',
   product: '产品编号',
-  parent_id: '主任务编号',
+  parent_id: '主任务 ID',
   priority_card: '优先卡',
   weights: '权重',
   products: '产品',

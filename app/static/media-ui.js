@@ -47,7 +47,7 @@ function mediaBoard(r, s, media, fields) {
       ? '测试任务 · 附件与预置测量值分开显示'
       : qToolName(r.key);
   const locked = r.key === 'img2vid' && (!media.input || !media.output);
-  return `<div class="ev-heading"><div><strong>${esc(sample ? '晨谷热气球' : r.name)}</strong><span>${esc(r.task)} · 第 ${r.attempt} 次</span></div>${qTag(r)}</div>
+  return `<div class="ev-heading"><div><strong>${esc(sample ? '晨谷热气球' : r.name)}</strong>${qMediaIdentity(r)}</div>${qTag(r)}</div>
  <div class="ev-hint">${esc(hint)}</div>
  <div class="ev-pair">${mediaSide(r, 'input', media.input)}${mediaSide(r, 'output', media.output)}</div>
  ${s?.manual ? `<div class="ev-standard"><b>${ico('quality', 17)}复核标准 · v${s.version}</b><span>${esc(s.manual)}</span></div>` : ''}

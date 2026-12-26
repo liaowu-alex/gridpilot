@@ -36,8 +36,15 @@ const productField = (t = {}) =>
 const passField = (t = {}) =>
   isAdmin() ? checkBox('priority_card', '优先卡 · 仅在所属产品内优先', t.priority_card) : '';
 const ticketValue = (d) => (isAdmin() ? { priority_card: !!d.priority_card } : {});
-const idButton = (id) =>
-  `<button type="button" class="id-copy" title="复制编号 ${esc(id)}" aria-label="复制编号 ${esc(id)}" data-act="flow-copy" data-id="${esc(id)}">${esc(id)} ${ico('copy', 13)}</button>`;
+function copyField(value, type) {
+  if (value == null || value === '') return '—';
+  const text = esc(value);
+  const tip = `复制任务 ${type} ${text}`;
+  const action = type === 'ID' ? 'flow-copy' : 'flow-copy-key';
+  return `<button type="button" class="${type.toLowerCase()}-copy" title="${tip}" aria-label="${tip}" data-act="${action}" data-id="${text}"><span>${text}</span>${ico('copy', 13)}</button>`;
+}
+const idButton = (id) => copyField(id, 'ID');
+const keyButton = (key) => copyField(key, 'Key');
 const taskName = (t) => `<span title="${esc(t.name)}" class="flow-name">${esc(t.name)}</span>`;
 const queueMap = () => new Map((S.queue_preview || []).map((item) => [item.id, item]));
 const timeSpan = (s) =>
@@ -110,6 +117,11 @@ function visibleTasks(roots) {
 function parentRow(g, pick, quality) {
   const open = !!f.expanded?.has(g.id);
   const items = g.children;
+  // Summarize the whole group even when the current filter matches only one child.
+  const keys = [...new Set(items.map((item) => item.key))];
+  const groupKey = keys.length === 1
+    ? keyButton(keys[0])
+    : `<button type="button" class="group-keys" title="${esc(keys.join(' · '))}" aria-expanded="${open}" aria-label="${open ? '收起' : '展开'}子任务，${keys.length} 种 Key" data-act="flow-toggle" data-id="${esc(g.id)}">${keys.length} 种 Key</button>`;
   const product = items[0];
   const shared = items.every((t) => productOf(t).id === productOf(product).id);
   const info = [g.counts.success + ' / ' + g.total + ' 已完成'];
@@ -124,6 +136,7 @@ function parentRow(g, pick, quality) {
       ...(pick ? [''] : []),
       toggle,
       idButton(g.id),
+      groupKey,
       shared ? productLabel(product) : '多个产品',
       statusTag(g),
       `<div class="tree-progress">${loadBar(g.progress, stages[g.status][1])}<small>${info.join(' · ')}</small></div>`,
@@ -281,6 +294,17 @@ function editPolicy() {
   });
 }
 async function dispatchAction(act, id) {
+  // These buttons only copy text already visible to the current user.
+  if (act === 'flow-copy' || act === 'flow-copy-key') {
+    if (!['tasks.read', 'quality.read', 'templates.read'].some(can)) return;
+    const label = act === 'flow-copy' ? '任务 ID' : '任务 Key';
+    try {
+      await navigator.clipboard.writeText(id);
+    } catch {
+      throw Error('无法写入剪贴板，请在详情中手动复制' + label);
+    }
+    return notify(label + ' 已复制');
+  }
   if (!can('tasks.read')) return;
   switch (act) {
     case 'flow-toggle':
@@ -290,9 +314,6 @@ async function dispatchAction(act, id) {
       return;
     case 'flow-group':
       return revealGroup(id);
-    case 'flow-copy':
-      await navigator.clipboard.writeText(id);
-      return notify('已复制 ' + id);
     case 'flow-rules':
       return show('调度规则', ruleDetails(), btn('close', '关闭'), true);
     case 'flow-policy':

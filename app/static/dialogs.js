@@ -135,10 +135,11 @@ function newTask(tid, copy = null, kind = 'task', parentId = '') {
   if (!tpl && !copy && !tid) tpl = enabled[0];
   const key = copy?.key || tpl?.key || '';
   const fields =
-    (parent ? label('主任务编号', esc(parentId)) : '') +
+    (parent ? label('主任务 ID', idButton(parentId)) : '') +
     field(
       child ? '子任务名称' : '任务名称',
       input('name', copy ? copy.name + ' · 副本' : '', '例如 夏季新品主视觉'),
+      '提交后，系统会为每项任务分配独立的任务 ID。',
     ) +
     (child
       ? ''
@@ -150,7 +151,7 @@ function newTask(tid, copy = null, kind = 'task', parentId = '') {
         '任务模板',
         select('template', [['', '自定义任务'], ...enabled.map((t) => [t.id, t.name])], tpl?.id || ''),
       ),
-      field('任务类型', input('key', key, 'txt2img', 'text', tpl ? 'required readonly' : 'required')),
+      field('任务 Key', input('key', key, '例如 text.count', 'text', tpl ? 'required readonly' : 'required maxlength="128"'), '用于匹配执行端与评测标准，选择模板后自动填入。'),
     ) +
     pair(
       canPage('servers')
@@ -245,6 +246,8 @@ function queueHint(t) {
     ? '有 ' + free + ' 个可用并发位，等待匹配节点领取。'
     : '匹配的节点均已满载，等待执行中的任务释放并发位。';
 }
+const taskIdentity = (t) =>
+  `<div class="kvset task-identity">${label('任务 ID', idButton(t.id))}${label('任务 Key', keyButton(t.key))}</div>`;
 function taskDetails(t, update = false) {
   const active = ['queued', 'running'].includes(t.status);
   const footer = can('tasks.write')
@@ -264,16 +267,17 @@ function taskDetails(t, update = false) {
       ? '节点已移除'
       : '自动分配';
   const body = `<div class="flow-summary">${taskName(t)}${statusTag(t)}</div>
- ${label('任务编号', idButton(t.id))}${t.parent_id ? label('主任务编号', btn('flow-group', t.parent_id, 'layers', 'link', t.parent_id)) : ''}
+ ${taskIdentity(t)}${t.parent_id ? label('主任务 ID', btn('flow-group', t.parent_id, 'layers', 'link', t.parent_id)) : ''}
  ${label('所属产品', productLabel(t))}${label('任务优先级', priorityLabel(t, queueMap().get(t.id)))}
  ${dispatchInfo(t)}${loadBar(t.progress, stages[taskStage(t)][1])}${t.message ? warning(t.message) : ''}${queueHint(t) ? warning(queueHint(t)) : ''}
- <div class="kvset">${label('任务类型', esc(t.key)) + (canPage('servers') ? label('执行节点', server) : '') + label('提交人', esc(t.owner)) + label('提交时间', date(t.created, 'long')) + label('开始时间', date(t.started, 'long')) + label('执行耗时', duration(t)) + label('执行轮次', '第 ' + t.attempt + ' 次')}</div>
+ <div class="kvset">${(canPage('servers') ? label('执行节点', server) : '') + label('提交人', esc(t.owner)) + label('提交时间', date(t.created, 'long')) + label('开始时间', date(t.started, 'long')) + label('执行耗时', duration(t)) + label('执行轮次', '第 ' + t.attempt + ' 次')}</div>
  ${canPage('quality') ? taskQuality(t) : ''}${canPage('templates') ? codeBlock('输入参数', t.input) : ''}${Object.keys(t.output || {}).length ? codeBlock('输出结果', t.output) : ''}${t.legacy ? codeBlock('迁移记录', t.legacy) : ''}${timeline(t.id)}`;
   details('tasks', t.id, '任务详情', body, footer, update);
 }
 function dispatch(t) {
   edit(
     '调整调度',
+    taskIdentity(t) +
     (canPage('servers') ? field('执行节点', select('server', targets(t.key), t.server || '')) : '') +
       productField(t) +
       passField(t) +
@@ -311,9 +315,9 @@ function editNode(n) {
       field('最大并发', input('slots', n?.slots ?? 1, '', 'number', 'required min="1" max="1024"')),
     ) +
     field(
-      '任务类型与权重',
+      '任务 Key 与权重',
       textBox('capabilities', caps, 4, 'text.count:10\npdf.extract:5'),
-      '每行一个类型，冒号后填权重。在同一产品和通道内，未受保护且有效优先级相同时，先领取高权重类型。留空可接所有类型。',
+      '每行一个任务 Key，冒号后填权重。在同一产品和通道内，未受保护且有效优先级相同时，先领取高权重类型。留空可接所有类型。',
     ) +
     checkBox('enabled', '允许接收新任务', n?.enabled ?? true) +
     (demo
@@ -330,7 +334,7 @@ function editNode(n) {
         .filter(Boolean)
         .map((v) => {
           const parts = v.match(/^(.+?):\s*(\d+(?:\.\d+)?)$/);
-          if (!parts && v.includes(':')) throw Error('请按「任务类型:数字权重」填写');
+          if (!parts && v.includes(':')) throw Error('请按「任务 Key:数字权重」填写');
           return { name: parts ? parts[1].trim() : v, priority: parts ? Number(parts[2]) : 1 };
         });
       return {
@@ -362,8 +366,8 @@ function serverDetails(n, update = false) {
  ]
    .map(([k, v]) => `<div class="loadrow">${k}${loadBar(n.online ? n[v] : null)}</div>`)
    .join('')}
- <h4>任务类型与权重</h4>${n.capabilities.map((c) => pill(c.name + ' · ' + c.priority)).join('') || pill('全部类型')}
- ${canPage('tasks') ? `<h4>关联任务（${jobs.length}）</h4>${jobs.map((t) => `<button class="result" data-act="task" data-id="${esc(t.id)}" type="button">${ident(t.name, t.id)}${statusTag(t)}</button>`).join('') || '<small>没有待处理的任务</small>'}` : '<p class="hint">未授权查看关联任务</p>'}
+ <h4>任务 Key 与权重</h4>${n.capabilities.map((c) => pill(c.name + ' · ' + c.priority)).join('') || pill('全部类型')}
+ ${canPage('tasks') ? `<h4>关联任务（${jobs.length}）</h4>${jobs.map((t) => `<button class="result" data-act="task" data-id="${esc(t.id)}" type="button">${ident(t.name, t.id + ' · ' + t.key)}${statusTag(t)}</button>`).join('') || '<small>没有待处理的任务</small>'}` : '<p class="hint">未授权查看关联任务</p>'}
  ${!demo && isAdmin() ? `<h4>节点令牌</h4>${S.workers[n.id] ? '<p>最近签发于 ' + date(S.workers[n.id], 'long') + '</p>' + btn('revoke', '撤销', '', 'danger', n.id) : ''} ${btn('issue', S.workers[n.id] ? '重新签发' : '签发令牌', 'copy', '', n.id)}` : ''}
  ${timeline(n.id, n.name)}`;
   details('servers', n.id, '服务器详情', body, footer, update);
@@ -373,7 +377,7 @@ function editTemplate(t, copy = false) {
   edit(
     updating ? '编辑模板' : copy ? '复制模板' : '新建模板',
     field('模板名称', input('name', copy ? t.name + ' · 副本' : t?.name, '高清文生图')) +
-      field('任务类型', input('key', t?.key, 'txt2img'), '需要与执行端工作流名称一致。') +
+      field('任务 Key', input('key', t?.key, '例如 text.count', 'text', 'required maxlength="128"'), '与执行端支持的任务 Key 一致。') +
       field('描述', textBox('description', t?.description, 2)) +
       jsonField(t?.input) +
       checkBox('enabled', '启用模板', t?.enabled ?? true),
@@ -398,7 +402,7 @@ function templateDetails(t) {
     (t.enabled && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'primary', t.id) : '');
   show(
     '模板详情',
-    `<div class="summary">${ident(t.name, t.key, 'layers')}${t.enabled ? chip('启用', 'green') : chip('停用')}</div><p>${esc(t.description)}</p>${codeBlock('默认参数', t.input)}${timeline(t.id)}`,
+    `<div class="summary">${ident(t.name, '任务模板', 'layers')}${t.enabled ? chip('启用', 'green') : chip('停用')}</div>${label('任务 Key', keyButton(t.key))}<p>${esc(t.description)}</p>${codeBlock('默认参数', t.input)}${timeline(t.id)}`,
     actions,
     true,
   );
@@ -454,7 +458,7 @@ function searchResults(query) {
         ...S[key]
           .filter((x) => match(query, x.name, x.id, x.host, x.key, x.gpu))
           .slice(0, 7)
-          .map((x) => choice(act, x.id, x.name, x.host || x.id, icon)),
+          .map((x) => choice(act, x.id, x.name, x.key ? x.id + ' · ' + x.key : x.host || x.id, icon)),
       );
     }
   }
@@ -463,7 +467,7 @@ function searchResults(query) {
 function quickSearch() {
   show(
     '搜索工作区',
-    input('query', '', '输入页面名称或业务编号', 'search', 'autocomplete="off"') +
+    input('query', '', '搜索名称、任务 ID 或 Key', 'search', 'autocomplete="off"') +
       '<div id="matches"></div>',
   );
   searchResults('');

@@ -29,7 +29,8 @@ function comparisonOutput({ row, output, letter, title }) {
       <video aria-label="${letter} · ${esc(title)}" muted playsinline disablepictureinpicture preload="auto" src="${esc(output.url)}"></video>
       <span class="ev-error" role="status" hidden>无法加载视频 ${letter}</span>
     </div>
-    <div class="ev-meta"><a href="${esc(output.url)}" download="${esc(output.name)}">${ico('download', 14)}${esc(output.name)}</a><span>${esc(row.task)} · 第 ${row.attempt} 次</span></div>
+    <div class="ev-meta"><a href="${esc(output.url)}" download="${esc(output.name)}">${ico('download', 14)}${esc(output.name)}</a></div>
+    ${qMediaIdentity(row)}
   </section>`;
 }
 

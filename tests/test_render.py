@@ -95,7 +95,7 @@ class RenderTests(unittest.TestCase):
                 child = ops.apply(
                     data,
                     "task.create",
-                    dict(common, name=title, parent_id=group["id"]),
+                    dict(common, name=title, key="text.count", parent_id=group["id"]),
                     "ops_admin",
                     now,
                 )
@@ -124,10 +124,11 @@ class RenderTests(unittest.TestCase):
                 self.assertEqual(len(header), len(set(header)))
                 self.assertEqual(len(header), len(values))
                 row = dict(zip(header, values, strict=True))
-                self.assertEqual(row["任务编号"], "T-10003")
+                self.assertEqual(row["任务 ID"], "T-10003")
+                self.assertEqual(row["任务 Key"], "text.count")
                 self.assertEqual(
                     row["任务名称"], "'" + title if title.startswith("=") else title
                 )
-                self.assertEqual(row["主任务编号"], "G-10001")
+                self.assertEqual(row["主任务 ID"], "G-10001")
                 self.assertEqual(row["主任务名称"], "海边画册")
                 self.assertEqual(row["状态"], "已暂停")

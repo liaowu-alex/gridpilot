@@ -213,7 +213,8 @@ function taskTable(data, home = false) {
       : []),
     ...(queue ? ['参考顺位'] : []),
     '任务名称',
-    '任务编号',
+    '任务 ID',
+    '任务 Key',
     '所属产品',
     '状态',
     '进度',
@@ -251,6 +252,7 @@ function taskTable(data, home = false) {
             : []),
           child ? `<span class="tree-child-name">${taskName(t)}</span>` : taskName(t),
           idButton(t.id),
+          keyButton(t.key),
           productLabel(t),
           statusTag(t),
           loadBar(t.progress, stages[taskStage(t)][1]),
@@ -344,7 +346,7 @@ function filterbar() {
       break;
     case 'tasks':
     case 'queue':
-      placeholder = '搜索任务、编号或提交人';
+      placeholder = '搜索名称、ID、Key 或提交人';
       extra =
         pick(
           'status',
@@ -360,7 +362,7 @@ function filterbar() {
           : '');
       break;
     case 'templates':
-      placeholder = '搜索模板或任务类型';
+      placeholder = '搜索模板或任务 Key';
       extra = pick('status', '全部状态', [
         ['true', '可使用'],
         ['false', '已停用'],
@@ -435,7 +437,7 @@ function contentOf(data) {
     case 'templates':
       return !data.length
         ? noItems()
-        : `<div class="tpls">${data.map((t) => `<article class="box"><div class="boxhead">${ident(t.name, t.key, /vid|video/i.test(t.key) ? 'film' : 'photo')}${t.enabled ? chip('启用', 'green') : chip('停用')}</div><p>${esc(t.description || '未填写描述')}</p><div class="btnrow">${detailBtn('template', t.id)}${canPage('quality') ? btn('qa-spec', '标准', '', 'link', t.key) : ''}${can('templates.write') ? btn('edittemplate', '编辑', 'edit', 'bare', t.id) : ''}${t.enabled && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'light', t.id) : ''}</div></article>`).join('')}</div>`;
+        : `<div class="tpls">${data.map((t) => `<article class="box"><div class="boxhead">${ident(t.name, '任务 Key · ' + t.key, /vid|video/i.test(t.key) ? 'film' : 'photo')}${t.enabled ? chip('启用', 'green') : chip('停用')}</div><p>${esc(t.description || '未填写描述')}</p><div class="btnrow">${detailBtn('template', t.id)}${canPage('quality') ? btn('qa-spec', '标准', '', 'link', t.key) : ''}${can('templates.write') ? btn('edittemplate', '编辑', 'edit', 'bare', t.id) : ''}${t.enabled && can('tasks.write') ? btn('newtask', '使用模板', 'plus', 'light', t.id) : ''}</div></article>`).join('')}</div>`;
   }
 }
 function updateResultPage() {

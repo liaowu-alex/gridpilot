@@ -11,7 +11,7 @@
 
 An urgent video transcode arrives while speech transcription jobs are waiting. The only idle worker handles documents. GridPilot matches jobs to worker capabilities and free slots, then uses product weights, priority passes, and waiting time to decide what starts next. Your worker runs the tool and reports the result.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/overview.png" alt="Dashboard with online workers, running jobs, queue depth, and GPU utilization" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/overview.png" alt="Dashboard with online workers, running jobs, queue depth, and GPU utilization" width="100%"></picture>
 
 [Connect your tools](docs/WORKER-API.md#english-quick-reference) · [Scheduling](docs/SCHEDULER.md) · [Output checks](docs/QUALITY.md) · [Agent regressions](docs/EVALS.md) · [Operator guide](GUIDE.md)
 
@@ -36,27 +36,29 @@ Open `http://127.0.0.1:7311/`. New test workspaces use `ops_admin` as the admini
 
 ### 1. Trace a single job inside a batch
 
-Open **任务中心** (Tasks) and search for `T-10482`. Expand the winter travel campaign to see all four posters. The parent tracks overall progress. Each child has a separate ID, worker assignment, retry history, and quality result.
+In **任务中心** (Tasks), search for `T-10482` and expand the winter travel campaign. **Task name, ID, and Key** appear in separate columns. The ID `T-10482` tracks one poster through execution and review. The Key `txt2img` matches it to a worker and an evaluation standard. Click either value to copy it, or search by Key to find other jobs that use the same tool.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/tasks.png" alt="An expanded poster batch with four jobs at different stages" width="100%"></picture>
+This batch uses two tools. Expand the row marked **2 种 Key** to see which posters use `txt2img` and which use `upscale`.
+
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/tasks.png" alt="Four poster jobs with separate columns for task name, ID, Key, and progress" width="100%"></picture>
 
 ### 2. See why a priority job is waiting
 
 When all three tiers have eligible jobs, the scheduler distributes starts across P1, P2, and P3 at a target ratio of **5 to 3 to 2**. Server time depends on how long each job takes. A priority pass applies only within its product. After 15 minutes by default, waiting jobs in that product take precedence over new passes. Administrators can adjust both weights and thresholds. [Read the scheduling rules](docs/SCHEDULER.md).
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/queue.png" alt="Dispatch queue with product weights, wait protection, and priority passes" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/queue.png" alt="Dispatch queue with product weights, wait protection, and priority passes" width="100%"></picture>
 
 ### 3. Find an available worker
 
 Check each server’s heartbeat, supported job types, and free slots. If a job is still waiting, check whether it is on hold or pinned to another worker.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/servers.png" alt="Server list showing GPU load, concurrency, and worker heartbeats" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/servers.png" alt="Server list showing GPU load, concurrency, and worker heartbeats" width="100%"></picture>
 
 ### 4. Check the output before delivery
 
 Search for `T-10373` under **评测中心 → 评测记录** (Evaluation records). The job finished successfully, but the output is 960 pixels wide against a requirement of 1,024. Each attempt keeps its standard version, automated checks, and reviewer notes.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/quality-records.png" alt="Evaluation records for poster jobs, including execution failures, pending reviews, and quality outcomes" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/quality-records.png" alt="Evaluation records for poster jobs, including execution failures, pending reviews, and quality outcomes" width="100%"></picture>
 
 The same checks work for structured output. In the [CPU text counter test](tests/test_cpu_worker.py), a worker reports the character count and the number of nonempty lines. An off-by-one count fails the quality check even when execution succeeds.
 
@@ -64,7 +66,7 @@ The same checks work for structured output. In the [CPU text counter test](tests
 
 An expense assistant now fills in missing fees, but it also changes a confirmed date from May 3 to May 5. Under **回归测试 → 原有退步** (Regressions), inspect the field that changed and trace the calls that led to it.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/regression.png" alt="The same overall pass rate hides a newly failing date-preservation check" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/regression.png" alt="The same overall pass rate hides a newly failing date-preservation check" width="100%"></picture>
 
 For your own skills, tools, or multi-agent workflows, [capture execution traces](docs/CAPTURE.md) and [import a comparison bundle](docs/EVALS.md) to inspect routing decisions, calls, and final outputs.
 
@@ -72,7 +74,7 @@ For your own skills, tools, or multi-agent workflows, [capture execution traces]
 
 Start with six roles and adjust permissions per member. A template designer can inspect server load without being able to change node settings or issue tokens. Administrators can review who changed a permission, why, and what happened.
 
-<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@26e8b72f96f57d7dc16085e13fe6db035ec96e40/docs/screenshots/roles.png" alt="Default permissions for administrators, dispatchers, template designers, testers, operators, and viewers" width="100%"></picture>
+<picture><img src="https://cdn.jsdelivr.net/gh/liaowu-alex/gridpilot@6cece1b16434cf147cfb978756d8d1de0f1b2001/docs/screenshots/roles.png" alt="Default permissions for administrators, dispatchers, template designers, testers, operators, and viewers" width="100%"></picture>
 
 ## Connect a tool running on your server
 

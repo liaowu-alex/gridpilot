@@ -19,6 +19,7 @@
 .product-toolbar,
 .product-name,
 .id-copy,
+.key-copy,
 .queue-note,
 .queue-summary h3 {
   display: flex;
@@ -119,11 +120,18 @@ body[data-environment='prod'] .entry-head > span {
   font-variant-numeric: tabular-nums;
 }
 .task-sheet .find input {
-  width: 176px;
+  width: 208px;
 }
-.id-copy {
+.id-copy,
+.key-copy {
+  max-width: 100%;
+  min-width: 0;
   white-space: nowrap;
   display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  text-align: left;
+  min-height: 24px;
   gap: 4px;
   color: #495771;
   letter-spacing: -0.02em;
@@ -132,11 +140,44 @@ body[data-environment='prod'] .entry-head > span {
     Menlo,
     monospace;
 }
-.id-copy svg {
+:is(.id-copy, .key-copy) > span {
+  color: inherit;
+  min-width: 0;
+}
+td :is(.id-copy, .key-copy) > span {
+  display: block;
+  max-width: clamp(100px, 9vw, 160px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dialogbody :is(.id-copy, .key-copy) > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.dialogbody .kv > b {
+  min-width: 0;
+}
+.task-identity {
+  padding: 12px 16px;
+  margin-top: 0;
+}
+.task-identity button {
+  font-size: 13px;
+}
+.group-keys {
+  font-size: 12px;
+  color: #4455b7;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #eaf0ff;
+}
+:is(.id-copy, .key-copy) svg {
+  flex: none;
   color: #929cb0;
 }
-.id-copy:hover,
-.id-copy:hover svg {
+:is(.id-copy, .key-copy, .group-keys):hover,
+:is(.id-copy, .key-copy):hover svg {
   color: var(--blue);
 }
 .flow-name,
@@ -543,12 +584,12 @@ body[data-environment='prod'] .entry-head > span {
   }
 }
 
-.tree-sheet #results {
+.task-sheet #results {
   container-type: inline-size;
   container-name: tasklist;
 }
-@container tasklist (max-width: 1180px) {
-  .tree-sheet table :is(th, td):not(:first-child, :last-child) {
+@container tasklist (max-width: 1250px) {
+  .task-sheet table :is(th, td):not(:first-child, :last-child) {
     padding-inline: 6px;
   }
   .tree-sheet .tree-toggle {

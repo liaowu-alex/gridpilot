@@ -112,8 +112,33 @@
   width: clamp(50px, 5.3vw, 120px);
 }
 .qualityTable .ident b,
-.qualityTable .ident small {
+.qualityTable .ident small,
+.qualityTable .clip {
   max-width: clamp(135px, 12vw, 230px);
+}
+.q-media-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 14px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.q-media-identity > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.q-media-identity button {
+  min-width: 0;
+}
+.q-media-identity button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .qualityTable .nodeicon {
   background: #edf3ff;

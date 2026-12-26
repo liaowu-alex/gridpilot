@@ -200,16 +200,16 @@ function exportCSV() {
   const scores = queueMap();
   const cols = task
     ? [
-        '任务编号',
+        '任务 ID',
+        '任务 Key',
         '任务名称',
-        '主任务编号',
+        '主任务 ID',
         '主任务名称',
         '所属产品',
         '战略等级',
         '优先卡',
         '参考顺位',
         '派发依据',
-        '类型',
         '状态',
         '优先级',
         ...(canPage('servers') ? ['节点'] : []),
@@ -225,6 +225,7 @@ function exportCSV() {
     task
       ? [
           r.id,
+          r.key,
           r.name,
           r.parent_id,
           parentNames.get(r.parent_id),
@@ -233,7 +234,6 @@ function exportCSV() {
           r.priority_card ? '是' : '否',
           scores.get(r.id)?.rank,
           scores.get(r.id)?.reason,
-          r.key,
           stages[taskStage(r)][0],
           prios[r.priority],
           ...(canPage('servers')

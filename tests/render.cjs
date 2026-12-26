@@ -57,11 +57,23 @@ function refreshResults() {} // No browser paint in the VM. We render the table 
 function pickValues(markup) {
  return [...markup.matchAll(/class="pick" value="([^"]+)"/g)].map(match=>({value:match[1]}));
 }
-function saveCSV(values) { csvRows=values.slice(1); }
+function saveCSV([head,...rows]) {
+ const cols=['任务 ID','任务名称','任务 Key',page==='quality'?'轮次':'主任务 ID'];
+ for(const col of cols)assert.ok(head.includes(col),col);
+ assert.ok(rows.every(row=>row.length===head.length));
+ csvRows=rows.map(row=>Object.fromEntries(head.map((k,i)=>[k,row[i]])));
+}
+function checkTaskHeaders(html) {
+ assert.ok(html.includes('<th>任务名称</th><th>任务 ID</th><th>任务 Key</th>'));
+}
+function checkCopyFields(html,id,key) {
+ assert.ok(html.includes('aria-label="复制任务 ID '+id+'"'),id);
+ assert.ok(html.includes('aria-label="复制任务 Key '+key+'"'),key);
+}
 function test_T012_AC1302() {
- const a={...fixture.tasks[0],id:'T-81001',name:'封面',parent_id:'G-81001',
+ const a={...fixture.tasks[0],id:'T-81001',name:'封面',key:'text.count',parent_id:'G-81001',
    status:'queued',held:false,product:'image',server:fixture.servers[0].id,priority:4};
- const b={...a,id:'T-81002',name:'插图',held:true,product:'pausewick',
+ const b={...a,id:'T-81002',name:'插图',key:'pdf.extract',held:true,product:'pausewick',
    server:fixture.servers[1].id,priority:1};
  const group={...fixture.groups[0],id:a.parent_id,name:'样例图册',owner:'图册制作组',
    child_ids:[a.id,b.id],total:2,status:'queued',
@@ -73,32 +85,41 @@ function test_T012_AC1302() {
  S.tasks=[b,{...a,held:true}];
  assert.equal(countOf('queued'),0);
  assert.equal(countOf('held'),2);
+ S.tasks=[{...b,key:a.key},a];
+ f={};
+ const shared=taskTable(filtered());
+ assert.ok(shared.includes('aria-label="复制任务 Key '+a.key+'"'));
+ assert.ok(!shared.includes(b.key));
  S.tasks=[b,a];
  function check(filters,ids) {
    f={...filters};
    const roots=filtered(), tag=JSON.stringify(f);
    csvRows=null;
    exportCSV();
-   assert.equal(csvRows.map(row=>row[0]).join(','),ids.join(','),'CSV '+tag);
-   assert.ok(csvRows.every(row=>row[2]===group.id),'CSV parent '+tag);
+   assert.equal(csvRows.map(row=>row['任务 ID']).join(','),ids.join(','),'CSV '+tag);
+   assert.ok(csvRows.every(row=>row['主任务 ID']===group.id),'CSV parent '+tag);
+   for(const row of csvRows)assert.equal(row['任务 Key'],S.tasks.find(t=>t.id===row['任务 ID']).key);
    assert.equal(visibleTasks(roots).map(r=>r.id).join(','),ids.length?group.id:'','collapsed '+tag);
    const closed=taskTable(roots);
    assert.equal(pickValues(closed).length,0,'collapsed checkboxes '+tag);
    if(ids.length) {
      assert.match(closed,/id="pickall" disabled/);
      assert.match(closed,/1 已暂停/);
+     checkTaskHeaders(closed);
+     assert.match(closed,/2 种 Key/);
    }
    f.expanded=new Set([group.id]);
    assert.equal(visibleTasks(roots).map(r=>r.id).join(','),
      ids.length?[group.id,a.id,b.id].join(','):'','expanded '+tag);
    csvRows=null;
    exportCSV();
-   assert.equal(csvRows.map(row=>row[0]).join(','),ids.join(','),'expanded CSV '+tag);
+   assert.equal(csvRows.map(row=>row['任务 ID']).join(','),ids.join(','),'expanded CSV '+tag);
    const tableHtml=taskTable(roots);
    if(!ids.length) {
      assert.doesNotMatch(tableHtml,/id="pickall"|class="pick"/);
      return;
    }
+   for(const task of [a,b])checkCopyFields(tableHtml,task.id,task.key);
    document.querySelectorAll=(selector)=>{
      assert.equal(selector,'.pick');
      return pickValues(tableHtml);
@@ -116,6 +137,8 @@ function test_T012_AC1302() {
  check({q:group.id,status:'queued',priority:'4'},[a.id]);
  check({q:b.name},[b.id]);
  check({q:b.id},[b.id]);
+ check({q:a.key},[a.id]);
+ check({q:b.key.toUpperCase()},[b.id]);
  check({q:group.name},[a.id,b.id]);
  check({q:group.owner,status:'held'},[b.id]);
  check({status:'held',product:a.product},[]);
@@ -123,6 +146,26 @@ function test_T012_AC1302() {
  check({status:'queued',product:b.product},[]);
  check({q:group.id,status:'queued',server:b.server},[]);
  check({q:group.name,status:'queued',priority:'1'},[]);
+ page='queue'; f={q:b.key};
+ const queue=filtered();
+ assert.equal(queue.map(t=>t.id).join(','),b.id);
+ checkTaskHeaders(taskTable(queue));
+ exportCSV();
+ assert.equal(csvRows.length,1);
+ assert.equal(csvRows[0]['任务 ID'],b.id);
+ assert.equal(csvRows[0]['任务 Key'],b.key);
+ assert.equal(csvRows[0]['主任务 ID'],group.id);
+ page='overview';
+ const recent=taskTable([a],true);
+ checkTaskHeaders(recent);
+ assert.ok(recent.includes('aria-label="复制任务 Key '+a.key+'"'));
+ for(const q of [a.id,a.key]){
+   searchResults(q);
+   assert.ok(matches.innerHTML.includes(a.id+' · '+a.key));
+   assert.ok(!matches.innerHTML.includes(b.id));
+ }
+ const unsafe=taskTable([{...a,key:'"><i>unsafe</i>'}],true);
+ assert.ok(!unsafe.includes('<i>unsafe</i>'));
 }
 test_T012_AC1302();
 S=fixture;
@@ -231,6 +274,7 @@ if(S.tasks.length){
  const side=(mime)=>({url:'/a',mime,size:12345,source:'demo',name:'a'});
  const board=mediaBoard(sample,currentSpec(sample.key,sample.version),{input:side('image/png'),output:side('video/mp4')},'');
  assert.ok(board.includes('<video') && board.includes('controls') && board.indexOf('输入原图')<board.indexOf('输出视频'));
+ checkCopyFields(board,sample.task,sample.key);
  const clip = n => ({...sample, task:'T-'+n, input:{motion_bucket_id:n, fps:7}});
  const file = n => ({...side('video/mp4'), name:'motion_'+n+'.mp4'});
  for (const [first,second] of [[80,160],[160,80]]) {
@@ -240,6 +284,7 @@ if(S.tasks.length){
    assert.ok(comparisonOutput(left).includes('motion_80.mp4'));
    assert.ok(comparisonOutput(right).includes('motion_160.mp4'));
    assert.ok(!comparisonOutput(right).includes(' controls'));
+   for(const clip of [left,right])checkCopyFields(comparisonOutput(clip),clip.row.task,clip.row.key);
  }
  assert.ok(comparisonControls(7).includes('下一帧'));
  assert.ok(!comparisonControls(0).includes('下一帧'));
@@ -248,6 +293,7 @@ if(S.tasks.length){
  assert.equal(qLinkedRecord('?task=T-10373&attempt=9'),null);
  assert.equal(record.execution,'success');
  const details=qDetailBody(record,currentSpec(record.key,record.version));
+ checkCopyFields(details,record.task,record.key);
  assert.match(details,/width（1024）/);
  assert.match(details,/实际　960/);
  const stats=qStats(S.evaluations);
@@ -255,8 +301,19 @@ if(S.tasks.length){
  assert.equal(stats.calls,stats.outputs+stats.error+stats.cancelled);
  f={tab:'records',q:record.task};
  assert.ok(qualityView().includes('云端城市主题海报'));
+ checkTaskHeaders(qualityView());
+ checkCopyFields(qualityView(),record.task,record.key);
+ qExport();
+ assert.equal(csvRows.length,1);
+ assert.equal(csvRows[0]['任务 ID'],record.task);
+ assert.equal(csvRows[0]['任务 Key'],record.key);
+ assert.equal(csvRows[0]['轮次'],record.attempt);
+ f={tab:'records',q:record.key.toUpperCase()};
+ const byKey=qRecordList();
+ assert.ok(byKey.length>0&&byKey.every(r=>r.key===record.key));
  f={tab:'standards'};
  assert.ok(qualityView().includes('高清文生图'));
+ assert.ok(qualityView().includes('aria-label="复制任务 Key '+record.key+'"'));
  f={};
  page='tasks';
  f={status:'running'};
@@ -284,7 +341,7 @@ if(S.tasks.length){
  chartMode='jobs';
  assert.ok(trend().includes('趋势图'));
  assert.ok(queueHint(S.tasks.find(t=>t.status==='queued')));
- assert.match(taskTable(S.tasks),/任务名称<.*?>任务编号/);
+ checkTaskHeaders(taskTable(S.tasks));
  assert.match(queueSummary(),/50%/);
  assert.ok(S.queue_preview.length && S.groups[0].child_ids.length===4);
  assert.equal(splitChildren(['封面','插图 | {"width": 42}'].join(String.fromCharCode(10)))[1].input.width,42);

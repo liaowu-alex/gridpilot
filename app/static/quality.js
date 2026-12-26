@@ -157,7 +157,7 @@ function qualityView() {
  ${qSummary()}
  <section class="box qualityTable"><div class="boxhead"><div class="switch">${tabs.map(([id, name]) => btn('qa-tab', name, '', view === id ? 'on' : '', id)).join('')}</div>
  ${records ? btn('qa-csv', '导出 CSV', 'download', 'bare') : unknown ? btn('qa-filter', unknown + ' 次产出未评测', 'help', 'link', 'unrated') : ''}</div>
- <div class="filters"><label class="find">${ico('search', 16)}<input type="search" id="qualityFind" placeholder="${records ? '搜索任务、编号、异常原因' : '搜索工具名称或类型'}" aria-label="评测搜索" value="${esc(f.q)}"></label>
+ <div class="filters"><label class="find">${ico('search', 16)}<input type="search" id="qualityFind" placeholder="${records ? '搜索任务名、ID、Key 或异常' : '搜索工具名称或任务 Key'}" aria-label="评测搜索" value="${esc(f.q)}"></label>
  ${
    records
      ? `<select id="qTool" aria-label="选择工具">${options([['', '全部工具'], ...qKeys().map((k) => [k, qToolName(k)])], f.tool)}</select>
@@ -208,11 +208,13 @@ function qualityResults() {
   let body;
   if (records) {
     body = table(
-      ['任务 / 调用', '工具', '标准', '自动检查', '产出结论', '耗时', '结束时间', '操作'],
+      ['任务名称', '任务 ID', '任务 Key', '工具', '标准', '自动检查', '产出结论', '耗时', '结束时间', '操作'],
       band.map((r) =>
         row('qa-record', r.id, [
-          ident(r.name, r.task + ' · 第 ' + r.attempt + ' 次'),
-          esc(qToolName(r.key)),
+          ident(r.name, '第 ' + r.attempt + ' 次'),
+          idButton(r.task),
+          keyButton(r.key),
+          `<span class="clip" title="${esc(qToolName(r.key))}">${esc(qToolName(r.key))}</span>`,
           r.version ? 'v' + r.version : '—',
           r.total ? r.passed + ' / ' + r.total : '—',
           qTag(r),
@@ -224,9 +226,10 @@ function qualityResults() {
     );
   } else {
     const headings = specs
-      ? ['工具 / 类型', '当前版本', '自动检查', '人工复核', '生效状态', '更新时间', '操作']
+      ? ['工具', '任务 Key', '当前版本', '自动检查', '人工复核', '生效状态', '更新时间', '操作']
       : [
-          '工具 / 类型',
+          '工具',
+          '任务 Key',
           '调用次数',
           '合格率',
           '未达标',
@@ -242,12 +245,13 @@ function qualityResults() {
         const s = currentSpec(k);
         const identCell = ident(
           qToolName(k),
-          k,
+          '',
           /vid|interpolate/.test(k) ? 'film' : /image|txt2img|style|inpaint/.test(k) ? 'photo' : 'cube',
         );
         if (specs)
           return row('qa-spec', k, [
             identCell,
+            keyButton(k),
             s ? 'v' + s.version : '—',
             s ? s.rules.length + ' 项' : '—',
             s ? (s.manual ? '需要' : '无需') : '—',
@@ -265,6 +269,7 @@ function qualityResults() {
             : `<div class="bar">${gauge(x.rate, x.rate >= 90 ? 'green' : 'blue')}<b>${x.rate}%</b></div>`;
         return row('qa-tool', k, [
           identCell,
+          keyButton(k),
           x.calls,
           ratio,
           ...['fail', 'review', 'unrated', 'error'].map((d) => qCount(x, d, k)),
@@ -355,10 +360,14 @@ function displaySpec(key, version) {
   show('评测标准', chooser + qSpecBody(s), buttons, true);
   $('#popup').classList.add('q-wide');
 }
+function qMediaIdentity(r) {
+  return `<div class="q-media-identity"><span>任务 ID ${idButton(r.task)}</span><span>任务 Key ${keyButton(r.key)}</span><span>第 ${r.attempt} 次</span></div>`;
+}
 function qDetailBody(r, s, compact = false) {
   const signal = r.checks.length ? r.passed + ' / ' + r.total + ' 项通过' : '无自动判定';
-  return `<div class="summary">${ident(r.name, r.task + ' · 第 ' + r.attempt + ' 次', 'task')}${qTag(r)}</div>
+  return `<div class="summary">${ident(r.name, '第 ' + r.attempt + ' 次', 'task')}${qTag(r)}</div>
  <div class="kvset">${
+   (compact ? '' : label('任务 ID', idButton(r.task)) + label('任务 Key', keyButton(r.key))) +
    label('工具', esc(qToolName(r.key))) +
    label(
      '使用标准',
@@ -538,7 +547,7 @@ function editStandard(key = '', old = null) {
     .join('')}</datalist>`;
   const example = (name, val, rows = 6) => textBox(name, JSON.stringify(val, null, 2), rows);
   const b = `<div class="q-editor">${input('base', old?.version || 0, '', 'hidden', '')}
- ${pair(field('工具类型', input('standardKey', key, '例如 txt2img', 'text', key ? 'required readonly' : 'required list="keysAvailable" maxlength="128"') + dataList, '与任务模板中的类型完全一致。'), field('标准名称', input('title', old?.name || t?.name, '例如 高清文生图')))}
+ ${pair(field('任务 Key', input('standardKey', key, '例如 txt2img', 'text', key ? 'required readonly' : 'required list="keysAvailable" maxlength="128"') + dataList, '与任务模板中的 Key 完全一致。'), field('标准名称', input('title', old?.name || t?.name, '例如 高清文生图')))}
  <div class="q-step"><b>1</b>输入样例与预期输出</div>
  <p class="hint">填一组应当合格的数据。试评只检查这组样例，不调用执行节点。</p>
  ${pair(field('输入参数 · JSON', example('sampleIn', inputData)), field('预期输出 · JSON', example('sampleOut', sampleOut)))}
@@ -643,10 +652,10 @@ function qExport() {
   const list = qRecordList();
   const values = [
     [
-      '任务编号',
-      '任务',
+      '任务 ID',
+      '任务名称',
+      '任务 Key',
       '轮次',
-      '工具',
       '版本',
       '执行',
       '评测',
@@ -662,8 +671,8 @@ function qExport() {
     ...list.map((r) => [
       r.task,
       r.name,
-      r.attempt,
       r.key,
+      r.attempt,
       r.version,
       stages[r.execution][0],
       verdicts[r.decision][0],

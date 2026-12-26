@@ -7,6 +7,33 @@
     if (!ok) errors.push(reason);
   };
   const rect = (e) => e.getBoundingClientRect();
+  // Keep the fixture's copy actions inside this iframe, away from the user's clipboard.
+  const copied = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (value) => copied.push(value) },
+  });
+  function taskColumns(selector) {
+    const headers = $$(selector + ' thead th').map((el) => el.textContent.trim());
+    const start = headers.indexOf('任务名称');
+    check(start >= 0 && headers[start + 1] === '任务 ID' && headers[start + 2] === '任务 Key',
+      page + ' 名称、ID、Key 顺序');
+    for (const row of $$(selector + ' tbody tr')) {
+      check(row.cells.length === headers.length, page + ' 表头与内容对齐');
+      const task = S.tasks.find((t) => t.id === row.dataset.id);
+      if (!task) continue; // Parent rows summarize their children's keys.
+      check(row.cells[start + 1]?.querySelector('.id-copy')?.textContent.trim() === task.id,
+        page + ' 任务 ID 值');
+      check(row.cells[start + 2]?.querySelector('.key-copy')?.textContent.trim() === task.key,
+        page + ' 任务 Key 值');
+    }
+  }
+  function copyFields(container, task) {
+    const before = copied.length;
+    $(container + ' [data-act=flow-copy]').click();
+    $(container + ' [data-act=flow-copy-key]').click();
+    check(copied.length === before + 2 && copied[before] === task.id && copied[before + 1] === task.key,
+      container + ' 复制完整 ID 与 Key');
+  }
   function rows(selector, actions = '', horizontal = null) {
     const nodes = $$(selector),
       bands = new Map();
@@ -80,8 +107,19 @@
     open('overview');
     rows('.tiles > .box');
     rows('.charts > .box');
+    $('.overviewTable [data-id=tasks]').click();
+    taskColumns('.overviewTable');
     open('quality');
     rows('.tiles > .box');
+    const admin = S.me;
+    S.me = { ...admin, role: 'tester', permissions: ['quality.read'] };
+    f = { tab: 'records', q: 'T-10373' };
+    paint();
+    const record = qRecordList()[0];
+    check(!canPage('tasks') && record.task === f.q, '仅评测查看权限查询任务');
+    copyFields('#qResults tbody tr', { id: record.task, key: record.key });
+    check(!$('#popup'), '复制不打开评测详情');
+    S.me = admin;
     open('tasks');
     chooseEnvironment();
     check(
@@ -125,10 +163,20 @@
       '缩进',
     );
     check(!$('.tree-parent .pick'), '主任务不可作为执行项选择');
+    taskColumns('#results');
+    const firstChild = S.tasks.find((t) => t.id === g.child_ids[0]);
+    const initialKey = firstChild.key;
+    firstChild.key = 'tool.long.' + 'x'.repeat(75) + '&"统计';
     paint();
     check($$('.tree-child').length === g.total, '自动刷新保留展开');
+    copyFields('.tree-child', firstChild);
+    check(!$('#popup') && trigger().getAttribute('aria-expanded') === 'true', '复制不打开详情或折叠');
+    check(document.documentElement.scrollWidth <= width + 1, '长 Key 导致整页溢出');
     $('.tree-child').click();
     check($('#popup')?.dataset.id === g.child_ids[0], '子项详情');
+    copyFields('#popup', firstChild);
+    check($('.dialogbody').scrollWidth <= $('.dialogbody').clientWidth + 1, '详情长 Key 溢出');
+    firstChild.key = initialKey;
     $('#popup [data-act=flow-group]').click();
     check(!$('#popup') && trigger().getAttribute('aria-expanded') === 'true', '从详情返回父行');
     $('.tree-child .pick').click();
@@ -151,6 +199,7 @@
     closeDialog();
     $('.titlebar [data-act=newtask]').click();
     const formData = () => new FormData($('#popup'));
+    check($('#popup [name=key]').closest('label').textContent.includes('任务 Key'), '新建任务的 Key');
     check(!formData().has('children') && $('#splitFields').hidden, '默认独立任务');
     $('#splitTask').click();
     check(formData().has('children') && !$('#splitFields').hidden, '拆分为子任务');
@@ -160,6 +209,8 @@
     closeDialog();
     notes.push('行内展开与搜索');
     open('queue');
+    taskColumns('#results');
+    notes.push('任务 ID / Key 展示与复制');
     editPolicy();
     check($$('#productEdits .product-edit').length === S.scheduler.products.length, '策略产品');
     check(!!$('#weightP1') && $$('#productEdits input').every((x) => x.checkValidity()), '策略输入');
