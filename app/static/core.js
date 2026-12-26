@@ -49,7 +49,7 @@ const colors = {
 const demo = document.body.dataset.mode === 'demo';
 const activeEnv = document.body.dataset.environment || (demo ? 'test' : 'prod');
 const envNames = { dev: '开发环境', test: '测试环境', prod: '生产环境' };
-const envTitle = (name, simulated = demo) => (simulated ? '演示 · ' : '') + envNames[name];
+const envTitle = (name, simulated = demo) => (simulated ? '本地 · ' : '') + envNames[name];
 const prefsKey = 'gp-' + demo;
 const prefs = {
   interval: 5,
@@ -127,7 +127,6 @@ const gauge = (v, tone = 'blue') =>
   `<span class="meter"><i style="width:${Math.min(100, Math.max(0, Number(v) || 0))}%;background:${colors[tone]}"></i></span>`;
 const pct = (v) => (v == null ? '—' : Math.round(v) + '%');
 const pill = (value) => `<span class="pill">${esc(value)}</span>`;
-const avatar = (name) => `<span class="avatar">${esc([...name][0]?.toUpperCase())}</span>`;
 const empty = (msg, sub = '') =>
   `<div class="empty">${ico('layers', 30)}<b>${esc(msg)}</b><span>${esc(sub)}</span></div>`;
 function options(list, chosen) {
@@ -249,14 +248,14 @@ function nav() {
   return `<a class="brand" href="#overview"><img src="/static/mark.svg" width="34" alt=""><b>GridPilot</b></a>
  <nav>${section('工作空间', ['overview', 'servers', 'tasks', 'queue', 'templates', 'quality', 'lab'])}${section('监控与运维', ['alerts', 'events'])}${section('系统管理', isAdmin() ? ['users', 'audit', 'settings'] : ['settings'])}</nav>
  <div class="railfoot"><button data-act="guide" title="使用指南" class="navitem">${ico('help')}<span>使用指南</span>${ico('up', 15)}</button>
- <a class="env" href="#settings"><i></i><span>${demo ? '本地演示' : '本地工作区'}</span><b>v2.5.3</b></a></div>`;
+ <a class="env" href="#settings"><i></i><span>${demo ? '测试模式' : '本地工作区'}</span><b>v2.5.3</b></a></div>`;
 }
 function bar() {
   const unread = alerts().some((x) => !x.ack);
   return `<div class="crumb">${shortcut('menu', 'panel', '切换导航')}<em></em><button type="button" data-act="env-picker" class="env-button env-${activeEnv}" aria-label="切换环境，当前${envTitle(activeEnv)}"><i></i>${envTitle(activeEnv)}${ico('down', 14)}</button></div>
  <div class="tools"><button class="searchBtn" data-act="search" aria-label="全局搜索">${ico('search', 17)}<span>搜索工作区…</span><kbd>⌘ K</kbd></button>
  ${canPage('alerts') ? `<a class="bell" href="#alerts" aria-label="查看告警">${ico('bell', 20)}${unread ? '<i></i>' : ''}</a>` : ''}<em></em>
- <button data-act="profile" class="person">${avatar(S.me.username)}<span>${esc(S.me.username)}</span><small class="account-role">${roles[S.me.role]}</small>${ico('down', 14)}</button></div>`;
+ <button data-act="profile" class="person" aria-label="账号设置，${esc(S.me.username)}，${roles[S.me.role]}"><span>${esc(S.me.username)}</span><small class="account-role">${roles[S.me.role]}</small>${ico('down', 14)}</button></div>`;
 }
 function paint(full = true) {
   if (!S?.me) return;

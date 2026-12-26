@@ -9,7 +9,7 @@
 | [报销分流](skills/route/SKILL.md)、[核验金额](skills/validate/SKILL.md)、[元转分](skills/to-fen/SKILL.md) | 三级调用中的退回方式、金额下限与换算系数。 |
 | [匹配审批档位](skills/approval/SKILL.md)、[limits.csv](skills/approval/limits.csv) | 唯一允许的表和行键。区间单位为分，两端包含，空上限表示不封顶。 |
 
-[演示程序](../app/scenarios.py)只读取随包文件，按固定逻辑处理 Skill 头部参数和提示词中的指定指令。它不会运行任意 Markdown、请求大模型或发起真实审批。自己的业务数据请按[回归协议](../docs/regression-schema.md)另建对照包。
+[测试程序](../app/scenarios.py)只读取随包文件，按固定逻辑处理 Skill 头部参数和提示词中的指定指令。它不会运行任意 Markdown、请求大模型或发起真实审批。自己的业务数据请按[回归协议](../docs/regression-schema.md)另建对照包。
 
 ## 本地模型实测
 

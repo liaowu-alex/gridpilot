@@ -96,10 +96,6 @@ header {
   background: #f7f8fb;
   border-color: var(--border);
 }
-.avatar {
-  background: #e8ebff;
-  color: #3847c2;
-}
 .workspace h1 {
   font-weight: 660;
   letter-spacing: -0.04em;
@@ -262,23 +258,6 @@ tr[data-act]:hover td {
 .member-name .ident small {
   margin-top: 2px;
   font-size: 12px;
-}
-.member-name .avatar {
-  height: 36px;
-  width: 36px;
-  font-size: 14px;
-}
-.member-name[data-role='designer'] .avatar {
-  background: #f1e9ff;
-  color: #7545ac;
-}
-.member-name[data-role='tester'] .avatar {
-  background: #e1f5ee;
-  color: #23745d;
-}
-.member-name[data-role='ops'] .avatar {
-  background: #fcefdc;
-  color: #955117;
 }
 .field:has(.change-reason) {
   margin-block: 17px 6px;

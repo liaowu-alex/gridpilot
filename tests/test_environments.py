@@ -47,7 +47,7 @@ class EnvironmentTest(unittest.TestCase):
             path = self.root / (name + "-accounts.txt")
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             password = path.read_text().splitlines()[1].split("\t")[2]
-            self.post("auth/login", {"username": "Alex", "password": password})
+            self.post("auth/login", {"username": "ops_admin", "password": password})
         else:
             self.post("auth/setup", api.account(environment))
         current = self.state()
@@ -220,6 +220,8 @@ class LauncherTest(unittest.TestCase):
         for args, mode, env, port in (
             ([], "live", "prod", 7310),
             (["--mode", "demo"], "demo", "test", 7311),
+            (["--mode", "test"], "demo", "test", 7311),
+            (["--mode", "test", "--env", "dev"], "demo", "dev", 7314),
             (["--env", "dev"], "live", "dev", 7312),
             (["--environment", "test", "--port", "9000"], "live", "test", 9000),
         ):
@@ -229,6 +231,12 @@ class LauncherTest(unittest.TestCase):
                 make.return_value.run.assert_called_once_with(
                     host="127.0.0.1", port=port, debug=False, use_reloader=False
                 )
+        with (
+            patch("sys.argv", ["run.py", "--mode", "test", "--all"]),
+            patch("run.serve_all") as serve,
+        ):
+            run.main()
+            serve.assert_called_once_with("demo")
         for flags in (["--env", "prod"], ["--port", "7312"], ["--import-dir", "."]):
             with (
                 patch("sys.argv", ["run.py", "--all", *flags]),

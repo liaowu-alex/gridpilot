@@ -42,7 +42,8 @@ class DemoSeedTest(unittest.TestCase):
                 self.assertEqual(member["active"], 1)
             self.assertEqual(stat.S_IMODE(self.handout.stat().st_mode), 0o600)
             credentials = api.demo_credentials(self.config["DATABASE"])
-            self.assertEqual(set(credentials), {"Alex", "林溪", "陈果", "周屿"})
+            self.assertEqual(set(credentials), {"ops_admin", "林溪", "陈果", "周屿"})
+            self.assertEqual(credentials["ops_admin"][0], "ops_admin@example.com")
             passwords = {p for _, p in credentials.values()}
             self.assertEqual(len(passwords), 4)
             self.assertTrue(all(len(p) >= 18 for p in passwords))
@@ -72,7 +73,7 @@ class DemoSeedTest(unittest.TestCase):
             con.executemany(
                 "INSERT INTO accounts(username,email,password_hash,role,created,demo_seed,permissions) VALUES(?,?,?,?,1,?,?)",
                 [
-                    ("Alex", "alex@example.com", "", "admin", None, None),
+                    ("legacy_admin", "legacy@example.com", "", "admin", None, None),
                     (
                         "林溪",
                         "linxi@example.com",
@@ -94,7 +95,8 @@ class DemoSeedTest(unittest.TestCase):
             )
         app = create_app(self.config)
         self.assertEqual(
-            set(api.demo_credentials(self.config["DATABASE"])), {"Alex", "林溪", "周屿"}
+            set(api.demo_credentials(self.config["DATABASE"])),
+            {"legacy_admin", "林溪", "周屿"},
         )
         with app.app_context(), store.transaction() as (con, state):
             self.assertEqual(state, {"keep": 1})
@@ -159,7 +161,7 @@ class DemoSeedTest(unittest.TestCase):
             con.executemany(
                 "INSERT INTO accounts(username,email,password_hash,role,created) VALUES(?,?,'','admin',1)",
                 [
-                    ("Alex", "alex@example.com"),
+                    ("ops_admin", "ops_admin@example.com"),
                     ("林溪", "other@example.com"),
                     ("同邮箱", "CHENGUO@example.com"),
                 ],
@@ -180,7 +182,7 @@ class DemoSeedTest(unittest.TestCase):
                         )
                     ],
                     [
-                        ("Alex", "admin"),
+                        ("ops_admin", "admin"),
                         ("林溪", "admin"),
                         ("同邮箱", "admin"),
                         ("周屿", "ops"),

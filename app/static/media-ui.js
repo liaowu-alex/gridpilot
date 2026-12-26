@@ -15,7 +15,7 @@ function mediaSide(r, side, item) {
   let contents,
     source = '';
   if (item) {
-    source = { demo: '演示素材', worker: '节点回传', upload: '手动关联' }[item.source];
+    source = { demo: '测试素材', worker: '节点回传', upload: '手动关联' }[item.source];
     const size =
       item.size >= 1048576
         ? (item.size / 1048576).toFixed(2) + ' MiB'
@@ -29,7 +29,7 @@ function mediaSide(r, side, item) {
        <div class="ev-meta"><a href="${esc(item.url)}" download="${esc(item.name)}">${ico('download', 14)}${esc(item.name)}</a><span>${size}</span></div>`;
   } else {
     const attach = can('quality.review') && !r.review && !mediaSample(r);
-    contents = `<div class="ev-frame ev-absent">${ico(video ? 'film' : 'photo', 25)}<b>${mediaSample(r) ? '演示文件缺失' : '本轮未关联' + label}</b>
+    contents = `<div class="ev-frame ev-absent">${ico(video ? 'film' : 'photo', 25)}<b>${mediaSample(r) ? '测试文件缺失' : '本轮未关联' + label}</b>
       ${
         attach
           ? `<input type="file" hidden accept="${accept}" aria-label="选择${label}"><button type="button" class="btn ev-pick">${ico('plus', 16)}关联${label}</button>
@@ -44,7 +44,7 @@ function mediaBoard(r, s, media, fields) {
   const hint = sample
     ? '向右缓移 · 5 秒 / 24 fps · 本地渲染示例，非模型实测'
     : r.simulated
-      ? '模拟任务 · 附件与模拟测量值分开显示'
+      ? '测试任务 · 附件与预置测量值分开显示'
       : qToolName(r.key);
   const locked = r.key === 'img2vid' && (!media.input || !media.output);
   return `<div class="ev-heading"><div><strong>${esc(sample ? '晨谷热气球' : r.name)}</strong><span>${esc(r.task)} · 第 ${r.attempt} 次</span></div>${qTag(r)}</div>

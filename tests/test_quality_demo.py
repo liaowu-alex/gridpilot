@@ -23,7 +23,7 @@ class QualityDemoTests(unittest.TestCase):
                 self.assertEqual(row["version"], 1)
                 self.assertEqual(row["created"], NOW - 30 * 86400)
                 self.assertTrue(row["enabled"])
-                self.assertEqual(row["actor"], "Alex")
+                self.assertEqual(row["actor"], "ops_admin")
                 self.assertGreater(row["example_seconds"], 0)
                 out = row["example_output"]
                 self.assertTrue(out["simulated"])

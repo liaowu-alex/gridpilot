@@ -35,7 +35,7 @@ def provision_passwords(con, path):
             or info.st_nlink != 1
             or info.st_uid != os.getuid()
         ):
-            raise RuntimeError("演示账号文件必须是当前用户的本地普通文件")
+            raise RuntimeError("测试账号文件必须是当前用户的本地普通文件")
         os.fchmod(fd, 0o600)
         if not info.st_size:
             output.write("用户名\t邮箱\t初始密码\n")

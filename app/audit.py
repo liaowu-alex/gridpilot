@@ -48,7 +48,7 @@ _LABELS = {
     "quality.backfill": "补评产出",
     "media.bind": "绑定评测素材",
     "lab.run": "运行回归测试",
-    "demo.reset": "重置演示数据",
+    "demo.reset": "重置测试数据",
     "scheduler.update": "更新调度策略",
 }
 _FAILURES = {

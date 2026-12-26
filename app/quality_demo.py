@@ -116,7 +116,7 @@ def output(task: dict, seconds: int, seeded=False) -> dict:
 
 def standards(now: int) -> list[dict]:
     """Build independent version-1 examples with the same keys as the demo templates."""
-    from .seed import _WORKFLOWS
+    from .seed import TEST_ADMIN, _WORKFLOWS
 
     result = []
     for key, name, _, data in _WORKFLOWS:
@@ -133,7 +133,7 @@ def standards(now: int) -> list[dict]:
                 "name": name,
                 "version": 1,
                 "created": now - 30 * 86400,
-                "actor": "Alex",
+                "actor": TEST_ADMIN,
                 "enabled": True,
                 "rules": [
                     {"source": source, "path": path, "op": op, "value": value}

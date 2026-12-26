@@ -62,7 +62,7 @@ function roleOverview() {
     )
     .join('');
   return (
-    `<div class="access-intro"><div>${avatar(S.me.username)}<b>${esc(S.me.username)}</b>${pill(roles[S.me.role])}${S.me.custom ? chip('已调整', 'blue') : ''}</div>${btn('my-permissions', '我的权限', 'quality')}</div>` +
+    `<div class="access-intro"><div><b>${esc(S.me.username)}</b>${pill(roles[S.me.role])}${S.me.custom ? chip('已调整', 'blue') : ''}</div>${btn('my-permissions', '我的权限', 'quality')}</div>` +
     (cards
       ? `<div class="access-grid">${cards}</div>`
       : empty('尚未分配业务权限', '请联系管理员开通所需模块。'))
@@ -191,7 +191,7 @@ function editMember(u) {
   let role = u?.role || 'viewer',
     grants = new Set(u?.permissions || presets[role]);
   const identity = u
-    ? `<div class="access-owner">${avatar(u.username)}${ident(u.username, u.email)}</div>`
+    ? `<div class="access-owner">${ident(u.username, u.email)}</div>`
     : userField() + emailField() + pair(passwordField(), repeatPassword());
   const form = `<div class="access-form">${identity}
  ${

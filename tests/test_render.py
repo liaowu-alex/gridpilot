@@ -18,11 +18,11 @@ class RenderTests(unittest.TestCase):
         now = 1789506420
         data = seed.demo(now) if demo else seed.empty()
         me = {
-            "username": "Alex",
+            "username": "ops_admin",
             "role": "admin",
             "id": 1,
             "active": 1,
-            "email": "alex@example.com",
+            "email": "ops_admin@example.com",
         }
         quality.initialize(data, demo, now)
         data.setdefault("acks", {})
@@ -89,14 +89,14 @@ class RenderTests(unittest.TestCase):
                         name="海边画册",
                         children=[{"name": "封面"}, {"name": "插图"}],
                     ),
-                    "Alex",
+                    "ops_admin",
                     now,
                 )
                 child = ops.apply(
                     data,
                     "task.create",
                     dict(common, name=title, parent_id=group["id"]),
-                    "Alex",
+                    "ops_admin",
                     now,
                 )
                 self.assertEqual((group["id"], child["id"]), ("G-10001", "T-10003"))

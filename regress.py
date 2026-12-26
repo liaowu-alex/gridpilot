@@ -56,9 +56,9 @@ def main():
     )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("bundle", nargs="?", help="JSON 对照包路径，- 表示标准输入")
-    source.add_argument("--demo", action="store_true", help="执行并比较本地演示")
+    source.add_argument("--demo", action="store_true", help="执行并比较本地测试")
     source.add_argument(
-        "--export-demo", metavar="PATH", help="导出可独立重放的演示对照包"
+        "--export-demo", metavar="PATH", help="导出可独立重放的测试对照包"
     )
     parser.add_argument("-o", "--output", help="报告文件，默认输出 JSON 到标准输出")
     args = parser.parse_args()

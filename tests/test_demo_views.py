@@ -34,8 +34,8 @@ class DemoViewsTest(unittest.TestCase):
     def test_previews_and_role_selection_are_retired_in_both_modes(self):
         self.post("auth/demo", {"role": "admin"}, 403)
         self.post("auth/demo", {"member": 2}, 403)
-        self.post("auth/login", {"username": "Alex"}, 400)
-        self.post("auth/login", {"username": "Alex", "password": ""}, 403)
+        self.post("auth/login", {"username": "ops_admin"}, 400)
+        self.post("auth/login", {"username": "ops_admin", "password": ""}, 403)
         self.post("auth/setup", api.account("other"), 403)
         for uid in (2, 3, 4):
             prefix = f"/demo/{uid}"
@@ -56,7 +56,7 @@ class DemoViewsTest(unittest.TestCase):
 
     def test_password_login_for_seeded_identities(self):
         creds = api.demo_credentials(self.database)
-        roles = {"Alex": "admin", "林溪": "designer", "陈果": "tester", "周屿": "ops"}
+        roles = {"ops_admin": "admin", "林溪": "designer", "陈果": "tester", "周屿": "ops"}
         self.assertEqual(set(creds), set(roles))
         for name, role in roles.items():
             with self.subTest(name=name):

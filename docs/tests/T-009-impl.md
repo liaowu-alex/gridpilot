@@ -5,7 +5,7 @@
 
 ## 第 1 次补录（2026-12-26，2.5.2 管理源码工作树）
 
-2026-12-26 的 GridPilot 2.5.2 事后补录。保留[历史摘要](../../.sdd/test-reports/T-009.md)原文，未将本轮结果倒填为开发前记录。沿用 2.4 的密码登录和持久化记录，按当前环境验证。旧演示身份切换不属于有效入口。
+2026-12-26 的 GridPilot 2.5.2 事后补录。保留[历史摘要](../../.sdd/test-reports/T-009.md)原文，未将本轮结果倒填为开发前记录。沿用 2.4 的密码登录和持久化记录，按当前环境验证。旧本地测试身份切换不属于有效入口。
 
 ### 配置
 
@@ -26,7 +26,7 @@
 | 代码实际做的 | 测试文档对应项 | 处理 |
 |---|---|---|
 | 核对身份、旧密码与会话版本。两种邮箱字段均得到 admin。修改后当前邮箱已更新，另一会话 login 为真，新密码登录角色为 admin。 | T-009-01 / AC-801 | 一致 |
-| 升级后核对个人授权，并用原口令验证保留的密码摘要。升级后保留原个人权限，旧口令仍能通过摘要校验。真实库未写入演示成员。旧入口返回 403。 | T-009-02 / AC-801 | 一致 |
+| 升级后核对个人授权，并用原口令验证保留的密码摘要。升级后保留原个人权限，旧口令仍能通过摘要校验。真实库未写入本地测试成员。旧入口返回 403。 | T-009-02 / AC-801 | 一致 |
 | 核对权限展开、历史顺序和三次检索结果。分别命中 1、3、2 条。admin 增加 tasks.write，移除项含 quality.read。停用前状态等于前次授权后状态。 | T-009-03 / AC-802 | 一致 |
 | 校验管理权、参数、分页、失败结果和敏感值排除。游客 401、reader 403。五次失败码依次 413、403、409、401、403，无前后业务状态。数据库脱敏断言通过。 | T-009-04 / AC-802 | 一致 |
 | 检查事务回滚、批次完整性和错误记录。创建返回 409，仅留管理员。批量请求返回 400，A 仍为 queued，失败原因保留。 | T-009-05 / AC-802 | 一致 |
@@ -47,7 +47,7 @@
 | 用例 | 测试或交付文件 | 本轮实际结果 |
 |---|---|---|
 | T-009-01 | [tests/test_api.py](../../tests/test_api.py) `test_login_accepts_username_or_email_in_live_workspace`、[tests/test_api.py](../../tests/test_api.py) `test_profile_change_keeps_only_current_session` | 两种邮箱字段均得到 admin。修改后当前邮箱已更新，另一会话 login 为真，新密码登录角色为 admin。 |
-| T-009-02 | [tests/test_demo_seed.py](../../tests/test_demo_seed.py) `test_migration_preserves_individual_grants_and_existing_passwords`、[tests/test_demo_seed.py](../../tests/test_demo_seed.py) `test_live_workspace_has_no_demo_members`、[tests/test_demo_views.py](../../tests/test_demo_views.py) `test_previews_and_role_selection_are_retired_in_both_modes` | 升级后保留原个人权限，旧口令仍能通过摘要校验。真实库未写入演示成员。旧入口返回 403。 |
+| T-009-02 | [tests/test_demo_seed.py](../../tests/test_demo_seed.py) `test_migration_preserves_individual_grants_and_existing_passwords`、[tests/test_demo_seed.py](../../tests/test_demo_seed.py) `test_live_workspace_has_no_demo_members`、[tests/test_demo_views.py](../../tests/test_demo_views.py) `test_previews_and_role_selection_are_retired_in_both_modes` | 升级后保留原个人权限，旧口令仍能通过摘要校验。真实库未写入本地测试成员。旧入口返回 403。 |
 | T-009-03 | [tests/test_audit.py](../../tests/test_audit.py) `test_effective_grants_and_explicit_reason_survive_restart`、[app/audit.py](../../app/audit.py) | 分别命中 1、3、2 条。admin 增加 tasks.write，移除项含 quality.read。停用前状态等于前次授权后状态。 |
 | T-009-04 | [tests/test_audit.py](../../tests/test_audit.py) `test_admin_gate_failures_and_pagination`、[tests/test_audit.py](../../tests/test_audit.py) `test_private_values_are_excluded_from_sqlite_history` | 游客 401、reader 403。五次失败码依次 413、403、409、401、403，无前后业务状态。数据库脱敏断言通过。 |
 | T-009-05 | [tests/test_audit.py](../../tests/test_audit.py) `test_rollback_and_batch_snapshots_are_atomic` | 创建返回 409，仅留管理员。批量请求返回 400，A 仍为 queued，失败原因保留。 |

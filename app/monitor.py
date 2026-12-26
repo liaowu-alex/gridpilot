@@ -61,10 +61,10 @@ def simulate(state, now):
                 "attempt": t["attempt"],
                 "progress": pct,
                 "status": "success" if done else "running",
-                "message": "演示完成，未执行真实推理" if done else "正在模拟执行",
+                "message": "测试流程完成，未调用推理服务" if done else "测试流程执行中",
                 "output": output(t, max(0, now - t["started"])) if done else {},
             },
-            "演示调度器",
+            "测试调度器",
             now,
         )
     # Limit the virtual worker to user-created / retried demo requests.
@@ -82,6 +82,6 @@ def simulate(state, now):
                 t["status"] == "queued" and not t.get("held") for t in visible["tasks"]
             ):
                 break
-            apply(visible, "worker.claim", {"id": n["id"]}, "演示调度器", now)
+            apply(visible, "worker.claim", {"id": n["id"]}, "测试调度器", now)
     if "_schedule_credit" in visible:
         state["_schedule_credit"] = visible["_schedule_credit"]

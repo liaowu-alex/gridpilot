@@ -118,7 +118,8 @@ _SUFFIX = (
     "水彩转绘",
     "慢镜头补帧",
 )
-_OWNERS = ("Alex", "林一", "陈墨", "小禾")
+TEST_ADMIN = "ops_admin"
+_OWNERS = (TEST_ADMIN, "林一", "陈墨", "小禾")
 _ERRORS = (
     "显存不足，请减小输出尺寸后重试",
     "未找到输入素材，请核对文件名",
@@ -437,9 +438,9 @@ def demo(now: int):
         if failure and i > 6:
             alert = f"fail:{tasks[-1]['id']}:1"
             acknowledged_at = now - age + 180
-            state["acks"][alert] = {"actor": "Alex", "at": acknowledged_at}
+            state["acks"][alert] = {"actor": TEST_ADMIN, "at": acknowledged_at}
             event(
-                acknowledged_at, "Alex", "确认告警", alert, title + " · 已确认失败原因"
+                acknowledged_at, TEST_ADMIN, "确认告警", alert, title + " · 已确认失败原因"
             )
 
     for i in (9, 10):
@@ -452,7 +453,7 @@ def demo(now: int):
             node["name"] + " 心跳超时，暂停分配任务",
             "warning",
         )
-    event(now - 8700, "Alex", "进入维护", "s12", "GPU-SZ-03 暂停接单")
+    event(now - 8700, TEST_ADMIN, "进入维护", "s12", "GPU-SZ-03 暂停接单")
     tasks.sort(key=lambda t: t["created"], reverse=True)
     upgrade_demo(state)
     for group in state["groups"]:

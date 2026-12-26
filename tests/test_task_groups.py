@@ -25,7 +25,7 @@ class GroupTests(unittest.TestCase):
         self.apply("worker.heartbeat", id=self.node["id"])
 
     def apply(self, operation, **body):
-        return ops.apply(self.state, operation, body, "Alex", self.now)
+        return ops.apply(self.state, operation, body, "ops_admin", self.now)
 
     def invalid(self, operation, **body):
         before = deepcopy(self.state)
@@ -475,7 +475,7 @@ class DemoGroupTests(unittest.TestCase):
         self.assertFalse(card["protected"])
         self.assertGreater(card["next_boost_at"], later)
         data = {"id": old["id"], "priority": 3}
-        task = ops.apply(state, "task.update", data, "Alex", later)
+        task = ops.apply(state, "task.update", data, "ops_admin", later)
         self.assertNotIn("_demo_wait", task)
         self.assertEqual(task["queued_at"], later)
 

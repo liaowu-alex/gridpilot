@@ -16,7 +16,7 @@
 |---|---|---|
 | 环境 | Python 3.13.4、Flask 3.1.3、SQLite 3.49.1、Node v24.14.0 | 项目根目录，临时库或内存夹具 |
 | 素材限制 | 每侧一次，每个文件最多 32 MiB。PNG、JPEG、WebP、MP4、WebM | app/media.py |
-| 来源 | 演示仅 T-10446 第 1 轮。上传和执行端上报单独标识 | app/media.py、demo-media/ |
+| 来源 | 本地测试仅 T-10446 第 1 轮。上传和执行端上报单独标识 | app/media.py、demo-media/ |
 | 复核 | 结论为布尔值，意见必填，最长 1500 字符 | app/quality.py、docs/tech-spec.md API-003 |
 | 模型调用 | 0 次。温度、远程超时、模型重试均不适用 | 本地自动化 |
 

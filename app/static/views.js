@@ -396,7 +396,7 @@ function contentOf(data) {
         ['成员', '角色', '权限来源', '状态', '上次登录', '操作'],
         data.map((u) =>
           row('', u.id, [
-            `<div class="person member-name" data-role="${esc(u.role)}">${avatar(u.username)}${ident(u.username, u.email)}</div>`,
+            `<div class="person member-name">${ident(u.username, u.email)}</div>`,
             roles[u.role],
             u.custom ? pill('个人调整') : '<span class="muted">角色默认</span>',
             u.active ? chip('启用', 'green') : chip('停用'),

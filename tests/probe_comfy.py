@@ -72,7 +72,7 @@ def verify(base):
             example_input={"width": 512},
             example_output={"artifacts": [{"width": 512}]},
             example_seconds=3,
-            manual="校验绑定原图与输出尺寸。测试账号模拟复核。",
+            manual="校验绑定原图与输出尺寸。使用测试账号复核。",
         )
         g = post(
             "action/task.create",
@@ -198,7 +198,7 @@ def verify(base):
                 "action/quality.review",
                 id=row["id"],
                 passed=True,
-                note="自动化测试模拟复核。原图逐字节一致，输出尺寸符合提交。",
+                note="自动化测试复核。原图逐字节一致，输出尺寸符合提交。",
             )
         assert widths == {512, 768}
         c = create_app(cfg).test_client()

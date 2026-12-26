@@ -149,7 +149,7 @@ async function send(action, data) {
         action === 'task.create'
           ? `任务 ${r.result.id} 已提交`
           : action === 'demo.reset'
-            ? '演示数据已恢复'
+            ? '测试数据已恢复'
             : '操作已完成',
       );
   } finally {
@@ -300,7 +300,7 @@ async function handle(act, id) {
     case 'profile':
       return show(
         '当前账号',
-        `<div class="person">${avatar(S.me.username)}${esc(S.me.username)} ${pill(roles[S.me.role])}</div><p>${esc(S.me.email)}</p>`,
+        `<div class="person">${esc(S.me.username)} ${pill(roles[S.me.role])}</div><p>${esc(S.me.email)}</p>`,
         btn('goto', '个人资料', 'users', '', 'account') +
           btn('goto', '工作区设置', 'settings', '', 'settings') +
           btn('my-permissions', '我的权限', 'quality') +
@@ -385,7 +385,7 @@ async function handle(act, id) {
     case 'cancel':
       return confirmAction(
         '取消任务',
-        `确定取消「${t.name}」？管理台将停止接收结果，已经提交到 ComfyUI 的计算可能继续运行。`,
+        `确定取消「${t.name}」？管理台将停止接收结果，执行端已启动的任务可能继续运行。`,
         'task.cancel',
         { id },
         '取消任务',
@@ -445,7 +445,7 @@ async function handle(act, id) {
     case 'resetDemo':
       return confirmAction(
         '恢复示例数据',
-        '将清空新增任务、节点、上传素材和回归报告，恢复演示快照。账号、权限和变更记录会保留。',
+        '将清空新增任务、节点、上传素材和回归报告，恢复预置测试数据。账号、权限和变更记录会保留。',
         'demo.reset',
         {},
         '确认恢复',

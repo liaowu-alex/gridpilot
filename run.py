@@ -20,7 +20,7 @@ def workspace(mode, environment, port):
 
 
 def announce(mode, environment, port):
-    label = "演示" if mode == "demo" else "真实"
+    label = "测试模式" if mode == "demo" else "工作区"
     print(
         f"GridPilot [{label} · {ENVIRONMENTS[environment]}]  http://{HOST}:{port}/",
         flush=True,
@@ -56,13 +56,18 @@ def serve_all(mode):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="GridPilot · 算力管理台")
-    parser.add_argument("--mode", choices=WORKSPACES, default="live")
+    parser = argparse.ArgumentParser(description="GridPilot · 服务器任务调度与产出评测平台")
+    parser.add_argument(
+        "--mode",
+        choices=("live", "test", "demo"),
+        default="live",
+        help="live 可接入执行端，test 仅使用本地测试数据。旧参数 demo 与 test 等效。",
+    )
     parser.add_argument(
         "--env",
         "--environment",
         choices=ENVIRONMENTS,
-        help="开发 dev、测试 test、生产 prod。真实模式默认 prod，演示模式默认 test",
+        help="开发 dev、测试 test、生产 prod。工作区默认 prod，测试模式默认 test",
     )
     parser.add_argument(
         "--all", action="store_true", help="同时启动当前模式下的三套环境"
@@ -74,6 +79,9 @@ def main():
         help="Import local JSON exports into an empty live database",
     )
     args = parser.parse_args()
+    # Keep the original database, cookie and port mappings for local test data.
+    if args.mode == "test":
+        args.mode = "demo"
     if args.all:
         if args.env or args.port is not None or args.import_dir:
             parser.error("--all 不能同时指定 --env、--port 或 --import-dir")

@@ -90,7 +90,7 @@ function signalArt() {
     )
     .join('')}
   </svg>
-  <div class="art-sign"><b>GridPilot</b><span>算力调度与产出评测</span></div>
+  <div class="art-sign"><b>GridPilot</b><span>任务调度与产出评测</span></div>
   </div>`;
 }
 function authMarkup(first, simulated) {
@@ -105,7 +105,7 @@ function authMarkup(first, simulated) {
       ${authCredentials(first)}
       <p class="fieldError" role="alert" hidden></p>
       <button class="btn primary" type="submit"><span>${first ? '创建并进入工作区' : '登录'}</span>${ico('arrow', 18)}</button>
-      ${!first ? `<details><summary>${simulated ? '在哪里查看演示账号？' : '无法登录？'}</summary><p>${simulated ? `初始账号和密码保存在本机项目目录的 <code>instance/${activeEnv === 'test' ? 'demo' : 'demo-' + activeEnv}-accounts.txt</code>。修改密码后请使用新密码。` : '请联系工作区管理员开通账号或重置密码。'}</p></details>` : ''}
+      ${!first ? `<details><summary>${simulated ? '在哪里查看测试账号？' : '无法登录？'}</summary><p>${simulated ? `初始账号和密码保存在本机项目目录的 <code>instance/${activeEnv === 'test' ? 'demo' : 'demo-' + activeEnv}-accounts.txt</code>。修改密码后请使用新密码。` : '请联系工作区管理员开通账号或重置密码。'}</p></details>` : ''}
     </form>
     <div class="entry-foot">GridPilot <span>v2.5.3</span></div>
    </div>

@@ -155,15 +155,15 @@ def initialize(state, demo, now):
             if samples > 5:
                 ok = samples % 11 != 0
                 note = (
-                    "模拟复核 · 符合示例要求"
+                    "测试记录 · 符合验收标准"
                     if ok
-                    else "模拟复核 · 主体细节有偏差，需重新生成"
+                    else "测试记录 · 主体细节有偏差，需重新生成"
                 )
                 r.update(
                     decision="pass" if ok else "fail",
                     reason=note,
                     review=dict(
-                        actor="示例审核员",
+                        actor="测试审核员",
                         at=min(now, r["finished"] + 90),
                         note=note,
                         passed=ok,

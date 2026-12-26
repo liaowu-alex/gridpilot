@@ -35,7 +35,7 @@ def _load_rules():
         _, header, _ = text.split("---", 2)
         rules[key] = dict(line.split(": ", 1) for line in header.strip().splitlines())
     if rules["approval"]["table"] != TABLE:
-        raise ValueError("演示只接受随包审批权限表")
+        raise ValueError("本地测试仅支持项目自带的审批权限表")
     table = (ROOT / TABLE).read_text(encoding="utf-8")
     digest.update(table.encode())
     rows = list(csv.DictReader(io.StringIO(table)))
@@ -73,9 +73,9 @@ class _Recorder:
         try:
             fen = Decimal(amount) * int(rule["factor"])
         except InvalidOperation as exc:
-            raise ValueError("演示金额格式无效") from exc
+            raise ValueError("测试金额格式无效") from exc
         if not fen.is_finite() or fen != fen.to_integral_value():
-            raise ValueError("演示金额需精确到分")
+            raise ValueError("测试金额需精确到分")
         return self.finish(step, int(fen))
 
     def validate(self, amount, parent):
@@ -142,7 +142,7 @@ class _Recorder:
             if form["fee_fen"] is None:
                 form["fee_fen"] = receipt["fee_fen"]
         elif "原样返回报销单" not in self.prompt:
-            raise ValueError("演示例程无法识别该回填规则")
+            raise ValueError("测试流程无法识别该回填规则")
         return form
 
     def execute(self, payload):
@@ -155,7 +155,7 @@ class _Recorder:
         elif task == "route":
             result = self.submit(payload["amount_yuan"], agent)
         else:
-            raise ValueError("未知的演示任务")
+            raise ValueError("未知的测试任务")
         return self.finish(agent, result)
 
 
@@ -183,7 +183,7 @@ def demo_bundle(*, fee_only=False):
             "dataset_version": dataset["version"],
             "prompt_version": _versions(fee_only)[side],
             "prompt_hash": hashlib.sha256(prompt.encode()).hexdigest(),
-            "model": "本地规则演示（未调用模型）",
+            "model": "本地规则测试（未调用模型）",
             "config": config,
             "cases": cases,
         }

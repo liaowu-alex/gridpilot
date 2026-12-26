@@ -162,7 +162,7 @@ function newTask(tid, copy = null, kind = 'task', parentId = '') {
     '<div id="newStandard"></div>' +
     jsonField(copy?.input || tpl?.input) +
     checkBox('held', '暂缓派发，手动恢复后再领取', false) +
-    (demo ? warning('当前为本地演示。提交后由虚拟节点处理，不会调用 GPU。') : '');
+    (demo ? warning('测试模式下，任务由本地虚拟节点处理，不占用服务器资源。') : '');
   edit(
     child ? '添加子任务' : copy ? '复制为新任务' : '新建任务',
     fields,
@@ -234,7 +234,7 @@ function details(kind, id, title, body, footer, update) {
 function queueHint(t) {
   if (t.status !== 'queued') return '';
   if (t.held) return '任务已暂停，恢复后才能派发。';
-  if (demo && !t._virtual) return '这是一条预置快照。调整调度并保存后，它会加入模拟派发。';
+  if (demo && !t._virtual) return '这是一条预置任务。调整调度并保存后，虚拟节点才会领取它。';
   if (!canPage('servers')) return '等待系统安排执行。';
   const nodes = matchNodes(t.key).filter((n) => !t.server || n.id === t.server);
   if (!nodes.length) return '没有启用并支持该类型的节点。请检查节点能力或修改调度。';
@@ -302,7 +302,7 @@ function editNode(n) {
       input('host', n?.host, '127.0.0.1:8188'),
       '主机名或 IP 加端口。实际由执行端主动上报。',
     ) +
-    field('GPU 型号', input('gpu', n?.gpu, 'RTX 4090')) +
+    field('GPU 型号', input('gpu', n?.gpu, 'RTX 4090 或 CPU only'), '仅用 CPU 时填 CPU only，显存填 0。') +
     pair(
       field(
         '显存（GB）',
@@ -312,13 +312,13 @@ function editNode(n) {
     ) +
     field(
       '任务类型与权重',
-      textBox('capabilities', caps, 4, 'txt2img:10\nupscale:5'),
+      textBox('capabilities', caps, 4, 'text.count:10\npdf.extract:5'),
       '每行一个类型，冒号后填权重。在同一产品和通道内，未受保护且有效优先级相同时，先领取高权重类型。留空可接所有类型。',
     ) +
     checkBox('enabled', '允许接收新任务', n?.enabled ?? true) +
     (demo
-      ? warning('演示节点只在本机模拟心跳，不会连接填写的地址。')
-      : warning('保存后进入服务器详情，签发独立令牌，并为执行端配置匹配的工作流。'));
+      ? warning('测试节点的心跳由本机生成，不会连接填写的地址。')
+      : warning('保存后进入服务器详情，签发独立令牌，并确认执行端支持所选任务类型。'));
   edit(
     n ? '编辑服务器' : '添加服务器',
     body,
@@ -406,7 +406,7 @@ function templateDetails(t) {
 function settingsView() {
   if (page === 'account') {
     const mine = S.me;
-    return `<div class="settings">${group('个人资料', 'users')}<div class="pad"><div class="person">${avatar(mine.username)}${esc(mine.username)} ${pill(roles[mine.role])}</div>
+    return `<div class="settings">${group('个人资料', 'users')}<div class="pad"><div class="person">${esc(mine.username)} ${pill(roles[mine.role])}</div>
   <form id="account">${emailField(mine.email)}${field('当前密码', input('current', '', '请输入当前密码', 'password', 'required autocomplete="current-password"'))}${field('新密码', input('password', '', '留空保留原密码', 'password', 'minlength="10" autocomplete="new-password"'))}${reasonField(false)}${submit('保存资料')} ${btn('logout', '退出登录', 'logout')}</form></div></section></div>`;
   }
   return `<div class="settings">${group('监控偏好', 'sliders')}<form class="pad" id="prefs">
@@ -427,7 +427,7 @@ function settingsView() {
  )}
  ${canPage('servers') && canPage('alerts') ? field('GPU 高负载阈值（%）', input('limit', prefs.limit, '', 'number', 'required min="1" max="100"'), '仅影响本浏览器上的告警显示。') : '<p class="hint">个人刷新间隔不会改变其他成员的设置。</p>'}<div class="settings-actions">${submit('保存偏好')}</div></form></section>
  ${group('工作区信息', 'cube')}<div class="pad">${label('当前环境', envTitle(activeEnv)) + label('版本', 'GridPilot 2.5.3') + label('数据存储', '本地 SQLite') + label('当前角色', roles[S.me.role])}
- <p>${demo ? '演示和正式工作区的账号、任务与记录分开保存。' : '成员的可用功能由岗位和个人授权共同决定。'}</p>
+ <p>${demo ? '测试模式下的账号、任务与记录独立保存，不影响正式工作区。' : '成员的可用功能由岗位和个人授权共同决定。'}</p>
  <div class="settings-actions">${btn('my-permissions', '我的权限', 'quality')} ${btn('logout', '退出登录', 'logout')} ${demo && isAdmin() ? btn('resetDemo', '恢复示例数据', 'refresh', 'danger') : ''}</div></div></section></div>`;
 }
 function searchResults(query) {
@@ -471,7 +471,7 @@ function quickSearch() {
 function guide() {
   show(
     '使用指南',
-    `${warning(demo ? '本地演示使用一组预置快照。只有新建、重试或调整后的排队任务会模拟派发，页面刷新时推进进度。' : '此处为正式工作区，保存的更改将写入本地数据库。')}
+    `${warning(demo ? '测试模式使用预置数据。虚拟节点仅领取新建、重试或调整后的排队任务，每次刷新页面时更新进度。' : '此处为正式工作区，保存的更改将写入本地数据库。')}
  <h4>切换环境</h4><p>点顶部环境名称进入开发、测试或生产环境。每个环境单独登录，当前任务和设置不会一起转移。</p>
  ${visibleGuide()}
  <h4>常用快捷键</h4><p>⌘ K 或 Ctrl K 搜索工作区，Esc 关闭当前窗口。</p>`,

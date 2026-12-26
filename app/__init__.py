@@ -512,7 +512,7 @@ def create_app(config=None):
                 return jsonify(ok=True, result={"id": uid})
             if action in ("token.issue", "token.revoke"):
                 if demo:
-                    raise AccessDenied("演示模式不签发真实凭据")
+                    raise AccessDenied("测试模式不签发真实凭据")
                 sid = data.get("id")
                 if not any(n["id"] == sid for n in s["servers"]):
                     raise ValueError("找不到节点")

@@ -14,7 +14,7 @@ function chooseEnvironment() {
     .join('');
   show(
     '切换环境',
-    `<p class="hint">每个环境单独登录，账号、任务、节点和调度策略各自保存。</p><div class="environment-list">${rows}</div>${demo ? warning('这三个入口都使用演示数据，不连接真实节点。') : warning('生产环境连接实际业务。切换时不会复制当前数据。')}`,
+    `<p class="hint">每个环境单独登录，账号、任务、节点和调度策略各自保存。</p><div class="environment-list">${rows}</div>${demo ? warning('测试模式下的三个环境都使用虚拟节点，不连接真实服务器。') : warning('生产环境连接实际业务。切换时不会复制当前数据。')}`,
     btn('close', '关闭'),
   );
 }
@@ -202,7 +202,7 @@ function queueSummary() {
   return `<section class="box queue-summary"><div><h3>启动机会分配 ${btn('flow-rules', '规则说明', 'help', 'link')}</h3>${shareBar(cfg.weights)}<small>三个等级都有可派发任务时的目标比例，按启动次数计算。</small></div>
  <div><h3>产品内排队</h3><div class="window-info"><span>提权间隔 <b>${durationSetting(cfg.aging_seconds)}</b></span><span>等待保护 <b>${durationSetting(cfg.protection_seconds)}</b></span></div>
  <small>优先卡只在本产品内生效。进入保护后按入队先后执行。</small></div></section>
- <p class="queue-note">${ico('list', 16)}参考顺序会随节点和任务变化。${demo ? '预置任务参与预览，调整调度后才会模拟执行。' : '节点只领取自身可执行的任务。'}</p>`;
+ <p class="queue-note">${ico('list', 16)}参考顺序会随节点和任务变化。${demo ? '预置任务参与预览，调整调度后才由虚拟节点执行。' : '节点只领取自身可执行的任务。'}</p>`;
 }
 function ruleDetails() {
   const cfg = S.scheduler;

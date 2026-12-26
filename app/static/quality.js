@@ -145,7 +145,7 @@ function qualityView() {
     ['standards', '评测标准'],
   ];
   const unknown = qStats(qScope()).unrated;
-  return `<div class="q-top"><span>${demo ? '本地模拟数据 · ' : ''}按工具类型统计，每轮执行单独记录</span><select id="qRange" aria-label="评测时间范围">${options(
+  return `<div class="q-top"><span>${demo ? '测试数据 · ' : ''}按工具类型统计，每轮执行单独记录</span><select id="qRange" aria-label="评测时间范围">${options(
     [
       ['', '全部时间'],
       ['1', '近 24 小时'],
@@ -374,7 +374,7 @@ function qDetailBody(r, s, compact = false) {
    label('结束时间', date(r.finished, 'long'))
  }</div>
  ${r.backfill ? warning('补评记录 · ' + r.backfill.actor + ' · ' + date(r.backfill.at, 'long')) : ''}
- ${r.simulated ? '<p class="hint">本地模拟数据，文件名和测量值仅用于演示。</p>' : ''}
+ ${r.simulated ? '<p class="hint">文件名和测量值均为预置测试数据。</p>' : ''}
  ${r.execution === 'success' && s ? `<h4>自动检查 · ${signal}</h4>${qChecks(r.checks, r.input)}` : warning(r.reason)}
  <h4>本次输入与实际输出</h4>
  <div class="q-examples"><div>输入<pre>${repr(r.input)}</pre></div><div>输出<pre>${repr(r.output)}</pre></div></div>
@@ -634,7 +634,7 @@ function qExplain() {
  <h4>把主观要求留给复核人</h4><p>例如画风、人体结构和动作连贯性。写下接受和退回条件。全部自动检查通过后，复核人可以在记录里对照原图、播放成片。未自动回传时，可手动关联这一轮的文件。</p>
  <h4>读懂统计</h4><p>合格率只计算已有最终结论的产出。执行失败、取消、待复核和未评测均单独记录。P95 是成功执行耗时的第 95 百分位。时间筛选按结束时间计算。</p>
  <p>领取时锁定标准版本，编辑会发布新版本。旧记录保留原判定，没有标准的成功产出可以按现行版本补评一次。</p>
- ${demo ? warning('演示的文件、耗时与部分复核意见为模拟数据。正式工作区请按实际工具建立标准。') : ''}`,
+ ${demo ? warning('预置记录中的文件、耗时与部分复核意见为测试数据。正式工作区请按实际工具建立标准。') : ''}`,
     btn('close', '知道了', '', 'primary'),
     true,
   );
@@ -657,7 +657,7 @@ function qExport() {
       '结论依据',
       '复核人',
       '结束时间',
-      '模拟',
+      '测试数据',
     ],
     ...list.map((r) => [
       r.task,

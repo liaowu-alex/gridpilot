@@ -101,7 +101,7 @@ def _check_workspace(con, *, initialize=False):
             con.execute("INSERT INTO config VALUES('environment',?)", (environment,))
             return
     if stored.get("mode") != mode:
-        raise RuntimeError("禁止将演示库与正式库混用")
+        raise RuntimeError("禁止将测试模式数据库与正式库混用")
     if stored.get("environment") != environment:
         raise RuntimeError("数据库与当前环境不匹配，禁止跨环境使用")
 
@@ -147,7 +147,14 @@ def bootstrap():
             if demo:
                 con.execute(
                     "INSERT INTO accounts (username,email,password_hash,role,created,last_login) VALUES (?,?,?,?,?,?)",
-                    ("Alex", "alex@example.com", "", "admin", now, now),
+                    (
+                        seed.TEST_ADMIN,
+                        f"{seed.TEST_ADMIN}@example.com",
+                        "",
+                        "admin",
+                        now,
+                        now,
+                    ),
                 )
                 state["_demo_tick"] = now
             con.execute("INSERT INTO workspace VALUES(1,?)", (encode(state),))
@@ -192,7 +199,7 @@ def import_legacy(folder):
     from legacy import import_folder
 
     if current_app.config["DEMO"]:
-        raise ValueError("不支持导入演示库")
+        raise ValueError("不支持导入测试模式数据库")
     state = import_folder(folder, int(time.time()))
     with transaction() as (_, existing):
         if any(

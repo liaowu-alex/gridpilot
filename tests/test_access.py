@@ -91,7 +91,7 @@ class AccessTest(unittest.TestCase):
         self.assertFalse(first["setup"])
         self.assertFalse({"me", "tasks", "servers", "policy"} & first.keys())
         self.post("auth/demo", {"role": "admin"}, 403, csrf="bad")
-        self.post("auth/login", api.account("Alex"), 403)
+        self.post("auth/login", api.account("ops_admin"), 403)
         self.post("auth/demo", {"role": "designer"}, 403)
         api.demo_login(self.client, self.database + ".demo", "林溪")
         self.assertNotEqual(self.state()["csrf"], first["csrf"])

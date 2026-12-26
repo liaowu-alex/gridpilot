@@ -21,7 +21,7 @@ def demo_credentials(database):
     }
 
 
-def demo_login(client, database, username="Alex"):
+def demo_login(client, database, username="ops_admin"):
     _, password = demo_credentials(database)[username]
     response = client.post(
         "/api/auth/login",
@@ -107,7 +107,7 @@ class WorkspaceTest(unittest.TestCase):
         self.post("auth/setup", account("other"), 403)
         self.act("token.issue", {"id": node}, 403)
         self.worker(node, None, "heartbeat", 403)
-        task = self.act("task.create", dict(name="演示", key="txt2img", held=True))
+        task = self.act("task.create", dict(name="流程测试", key="txt2img", held=True))
         self.now += 10
         self.assertEqual(self.state()["tasks"][0]["status"], "queued")
         self.act("task.update", {"id": task["id"], "held": False})
@@ -299,7 +299,7 @@ class WorkspaceTest(unittest.TestCase):
         self.live()
         node, token = self.node()
         self.worker(node, token, "heartbeat")
-        task = self.act("task.create", dict(name="超时演示", key="txt2img"))
+        task = self.act("task.create", dict(name="超时测试", key="txt2img"))
         self.worker(node, token, "claim")
         self.now += 91
         state = self.state()

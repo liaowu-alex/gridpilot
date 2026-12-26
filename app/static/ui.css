@@ -415,7 +415,15 @@ kbd {
   font-weight: 550;
   min-width: 0;
 }
-.person > span:not(.avatar) {
+.tools .person {
+  min-height: 34px;
+}
+.tools .account-role {
+  color: var(--muted);
+  font-weight: 450;
+  white-space: nowrap;
+}
+.person > span {
   white-space: nowrap;
   max-width: 125px;
   overflow: hidden;
@@ -423,18 +431,6 @@ kbd {
 }
 .person svg {
   color: #758399;
-}
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 33px;
-  height: 33px;
-  background: #e4edff;
-  color: #255adb;
-  font-weight: 650;
-  font-size: 15px;
-  flex-shrink: 0;
 }
 main {
   padding: 24px 28px 42px;
@@ -1625,7 +1621,7 @@ pre {
   .searchBtn span,
   .tools kbd,
   .tools em,
-  .tools .person span:not(.avatar),
+  .tools .person > span,
   .tools .person > .icon {
     display: none;
   }

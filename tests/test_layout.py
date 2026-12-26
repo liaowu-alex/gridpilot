@@ -78,7 +78,7 @@ def preview():
                 )
                 for uid, (name, role) in enumerate(
                     [
-                        ("Alex", "admin"),
+                        ("ops_admin", "admin"),
                         ("林溪", "designer"),
                         ("陈果", "tester"),
                         ("周屿", "ops"),

@@ -13,7 +13,7 @@
 |---|---|---|
 | 运行环境 | Python 3.13.4、Flask 3.1.3、Node v24.14.0 | 本机解释器和 Node |
 | 外部依赖 | 不调用业务 Agent、模型、GPU 或计费服务，模型温度和重试不适用 | 测试夹具及本地页面 |
-| 真实与演示 | 按开发、测试、生产排列，真实 7312、7313、7310，演示 7314、7311、7315 | app/__init__.py、run.py |
+| 真实与本地测试 | 按开发、测试、生产排列，真实 7312、7313、7310，本地测试 7314、7311、7315 | app/__init__.py、run.py |
 | 分组 | 单次拆分 1 至 100 项，展开后参数总量上限 512 KiB | app/ops.py、app/task_groups.py |
 | 调度 | P1/P2/P3 权重 5/3/2。提权 300 秒，保护 900 秒。人工 1 至 4 级 | app/scheduler.py、app/dispatch.py |
 | 实验 | 初始时间 1700000000，节点 A 512 个空位。任务组测试节点 2 个空位 | tests/test_scheduler.py、tests/test_task_groups.py |
@@ -26,9 +26,9 @@
 
 | 代码实际做的 | 测试文档对应项 | 处理 |
 |---|---|---|
-| 检查默认组合、互斥参数、端口预检和环境菜单。两脚本参数为 --mode live --all 及 --mode demo --all。单环境依次为 7310、7311、7312。冲突提示 7313，释放已占用的模拟套接字，未打开库。五档环境菜单有两个其他入口。 | T-010-01 / AC-901 | 一致 |
-| 验证目标库和会话、请求来源、节点凭据。数据库名为 dev、test、live、demo-dev、demo、demo-prod。密钥及 Cookie 名分别有 6 个。三份同名前缀的 -accounts.txt 权限 0600，12 个初始口令各异。外来会话需登录，跨端请求及错误令牌 403，同端 200，三演示均 403。真实任务和变更人均属本环境。 | T-010-02 / AC-902 | 一致 |
-| 校验旧库归属和重复升级后的持久数据。错误环境抛 RuntimeError，原入口为 prod 和 test。密钥、口令文件和旧任务未变化，组编号唯一，task.create 记录仍为 1 条。演示迁移另验个人授权。 | T-010-03 / AC-903 | 一致 |
+| 检查默认组合、互斥参数、端口预检和环境菜单。两脚本参数为 --mode live --all 及 --mode test --all。单环境依次为 7310、7311、7312。冲突提示 7313，释放已占用的模拟套接字，未打开库。五档环境菜单有两个其他入口。 | T-010-01 / AC-901 | 一致 |
+| 验证目标库和会话、请求来源、节点凭据。数据库名为 dev、test、live、demo-dev、demo、demo-prod。密钥及 Cookie 名分别有 6 个。三份同名前缀的 -accounts.txt 权限 0600，12 个初始口令各异。外来会话需登录，跨端请求及错误令牌 403，同端 200，三本地测试均 403。真实任务和变更人均属本环境。 | T-010-02 / AC-902 | 一致 |
+| 校验旧库归属和重复升级后的持久数据。错误环境抛 RuntimeError，原入口为 prod 和 test。密钥、口令文件和旧任务未变化，组编号唯一，task.create 记录仍为 1 条。本地测试迁移另验个人授权。 | T-010-03 / AC-903 | 一致 |
 | 验证主子双向引用、顺序及复制参数。夏日返回 G- 前缀和两条 child_ids。两项 parent_id 一致，均为 film。追加后顺序为第一张、第二张、放大。搜索命中 G-10001 并能展开四项，复制探针收到 G-10001。 | T-010-04 / AC-1001 | 一致 |
 | 按子项展开输入并核对两份对象和取消前后状态。首项仅有 x，末项仅有 y。取消后排队 99、取消 1，首项内容不变。 | T-010-05 / AC-1001 | 一致 |
 | 用当前轮次求平均并校验原有执行记录。前两项被领取，第三次空领。汇总为 43%，重试时 66%，旧报告被拒绝。第 2 轮完成后 100%，成功 3，其他两项快照不变。 | T-010-06 / AC-1002 | 一致 |
@@ -52,9 +52,9 @@
 
 | 用例 | 测试或交付文件 | 本轮实际结果 |
 |---|---|---|
-| T-010-01 | [启动工作区.command](../../启动工作区.command)、[启动演示.command](../../启动演示.command)、[tests/test_environments.py](../../tests/test_environments.py) `test_busy_port_aborts_before_migrations_and_releases_other_ports`、[tests/layout.js](../../tests/layout.js) | 两脚本参数为 --mode live --all 及 --mode demo --all。单环境依次为 7310、7311、7312。冲突提示 7313，释放已占用的模拟套接字，未打开库。五档环境菜单有两个其他入口。 |
-| T-010-02 | [tests/test_environments.py](../../tests/test_environments.py) `test_distinct_stores_accounts_sessions_and_demo_passwords`、[tests/test_environments.py](../../tests/test_environments.py) `test_foreign_cookie_csrf_and_cross_port_origin_are_refused`、[tests/test_environments.py](../../tests/test_environments.py) `test_credentials_jobs_and_audit_belong_to_one_live_environment` | 数据库名为 dev、test、live、demo-dev、demo、demo-prod。密钥及 Cookie 名分别有 6 个。三份同名前缀的 -accounts.txt 权限 0600，12 个初始口令各异。外来会话需登录，跨端请求及错误令牌 403，同端 200，三演示均 403。真实任务和变更人均属本环境。 |
-| T-010-03 | [tests/test_environments.py](../../tests/test_environments.py) `test_old_db_can_only_be_upgraded_by_its_original_environment`、[tests/test_environments.py](../../tests/test_environments.py) `test_legacy_demo_upgrades_samples_once_and_preserves_local_work`、[tests/test_demo_seed.py](../../tests/test_demo_seed.py) `test_migration_preserves_individual_grants_and_existing_passwords` | 错误环境抛 RuntimeError，原入口为 prod 和 test。密钥、口令文件和旧任务未变化，组编号唯一，task.create 记录仍为 1 条。演示迁移另验个人授权。 |
+| T-010-01 | [启动工作区.command](../../启动工作区.command)、[启动测试.command](../../启动测试.command)、[tests/test_environments.py](../../tests/test_environments.py) `test_busy_port_aborts_before_migrations_and_releases_other_ports`、[tests/layout.js](../../tests/layout.js) | 两脚本参数为 --mode live --all 及 --mode test --all。单环境依次为 7310、7311、7312。冲突提示 7313，释放已占用的模拟套接字，未打开库。五档环境菜单有两个其他入口。 |
+| T-010-02 | [tests/test_environments.py](../../tests/test_environments.py) `test_distinct_stores_accounts_sessions_and_demo_passwords`、[tests/test_environments.py](../../tests/test_environments.py) `test_foreign_cookie_csrf_and_cross_port_origin_are_refused`、[tests/test_environments.py](../../tests/test_environments.py) `test_credentials_jobs_and_audit_belong_to_one_live_environment` | 数据库名为 dev、test、live、demo-dev、demo、demo-prod。密钥及 Cookie 名分别有 6 个。三份同名前缀的 -accounts.txt 权限 0600，12 个初始口令各异。外来会话需登录，跨端请求及错误令牌 403，同端 200，三本地测试均 403。真实任务和变更人均属本环境。 |
+| T-010-03 | [tests/test_environments.py](../../tests/test_environments.py) `test_old_db_can_only_be_upgraded_by_its_original_environment`、[tests/test_environments.py](../../tests/test_environments.py) `test_legacy_demo_upgrades_samples_once_and_preserves_local_work`、[tests/test_demo_seed.py](../../tests/test_demo_seed.py) `test_migration_preserves_individual_grants_and_existing_passwords` | 错误环境抛 RuntimeError，原入口为 prod 和 test。密钥、口令文件和旧任务未变化，组编号唯一，task.create 记录仍为 1 条。本地测试迁移另验个人授权。 |
 | T-010-04 | [tests/test_dispatch.py](../../tests/test_dispatch.py) `test_group_ids_and_product_references`、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_attach_by_group_id_and_inherit_inputs`、[tests/layout.js](../../tests/layout.js) | 夏日返回 G- 前缀和两条 child_ids。两项 parent_id 一致，均为 film。追加后顺序为第一张、第二张、放大。搜索命中 G-10001 并能展开四项，复制探针收到 G-10001。 |
 | T-010-05 | [tests/test_task_groups.py](../../tests/test_task_groups.py) `GroupTests`、[app/ops.py](../../app/ops.py) | 首项仅有 x，末项仅有 y。取消后排队 99、取消 1，首项内容不变。 |
 | T-010-06 | [tests/test_task_groups.py](../../tests/test_task_groups.py) `test_independent_claim_progress_failure_and_retry` | 前两项被领取，第三次空领。汇总为 43%，重试时 66%，旧报告被拒绝。第 2 轮完成后 100%，成功 3，其他两项快照不变。 |
@@ -64,4 +64,4 @@
 | T-010-10 | [tests/test_scheduler.py](../../tests/test_scheduler.py) `test_aging_and_protection_boundaries`、[tests/test_scheduler.py](../../tests/test_scheduler.py) `test_normal_job_survives_continuous_paid_arrivals`、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_queued_edits_and_releases_reset_only_the_expected_clocks` | 299 秒时新普通项领先，300 秒老项升到 2，原值仍 1。899 秒卡领先，900 秒老项先领。短窗口前 9 次为卡，第 10 次普通项先领。恢复、重试计时断言通过。 |
 | T-010-11 | [tests/test_dispatch.py](../../tests/test_dispatch.py) `test_policy_concurrency_audit_and_restart`、[tests/test_dispatch.py](../../tests/test_dispatch.py) `test_operator_and_template_user`、[app/dispatch.py](../../app/dispatch.py) `update` | 审计显示 300→200、版本 0→1。两次错误配置为 400，重启仍为 1。调度员越权 403，管理员可设卡。另一次领取选中新 P1 的 image，原运行项快照不变。 |
 
-两份启动文件仅检查参数。命令行启动和端口冲突用替身，不拉起业务服务。六套库用临时目录。隔离性直接抽查账号、任务、令牌和变更记录，其他数据依照环境分库，未逐一复演全部业务。补充实验借用 EnvironmentTest 和 GroupTests 夹具，分别对演示三端发送开发节点心跳、创建 100 项并单项取消、互换产品等级再领取。没有物理隔离测试、真实 GPU 吞吐、付费或外部门户验证。当前记录对应补录时可读源码，未还原历史提交或声称比对过当年的测试文件。
+两份启动文件仅检查参数。命令行启动和端口冲突用替身，不拉起业务服务。六套库用临时目录。隔离性直接抽查账号、任务、令牌和变更记录，其他数据依照环境分库，未逐一复演全部业务。补充实验借用 EnvironmentTest 和 GroupTests 夹具，分别对本地测试三端发送开发节点心跳、创建 100 项并单项取消、互换产品等级再领取。没有物理隔离测试、真实 GPU 吞吐、付费或外部门户验证。当前记录对应补录时可读源码，未还原历史提交或声称比对过当年的测试文件。

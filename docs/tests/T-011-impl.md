@@ -14,7 +14,7 @@
 | 运行环境 | Python 3.13.4、Flask 3.1.3、Node v24.14.0 | 本机解释器和 Node |
 | 外部依赖 | 不调用业务 Agent、模型、GPU 或计费服务，模型温度和重试不适用 | 测试夹具及本地页面 |
 | 样例 | 冬日旅行海报套图 G-10001，4 个子项，独立项 T-10481 | tests/test_layout.py、tests/layout.js |
-| 视图 | 空库和演示两组，按顶层行分页，主任务不能勾选为执行项 | tests/test_render.py、tests/render.cjs |
+| 视图 | 空库和本地测试两组，按顶层行分页，主任务不能勾选为执行项 | tests/test_render.py、tests/render.cjs |
 | 表单 | 单入口，默认独立，拆分时才携带 children，追加只交 parent_id 和单项参数 | tests/layout.js、app/ops.py |
 
 ### 功能里的规则
@@ -30,7 +30,7 @@
 | 读取 FormData 并断言合法和非法清单的解析结果。五档表单中 children 依次缺失、存在、缺失。Node 读到第二项 width 为 42，两份错误样例均抛错。独立项创建后 parent_id 为空。 | T-011-03 / AC-1202 | 一致 |
 | 检查表单、权限、编号合法性和追加后次序。追加弹窗无 splitTask，child_ids 顺序为第一张、第二张、放大。只读视图没有添加按钮，错误请求前后数据相同。 | T-011-04 / AC-1202 | 一致 |
 | 比较展开前后分页值和命中后可见行数。页码文字和末条顶层编号不变。搜索先返回一条收起的主行，再点开显示全组。Node 另查主、子名称和编号。 | T-011-05 / AC-1203 | 一致 |
-| 核对队列组成及模拟节点领取结果。Node 断言队列含子项、无主任务，行数与当前排队及运行数量一致。模拟执行端取得雪山、河谷，第三次为空。 | T-011-06 / AC-1203 | 一致 |
+| 核对队列组成及模拟节点领取结果。Node 断言队列含子项、无主任务，行数与当前排队及运行数量一致。测试执行端取得雪山、河谷，第三次为空。 | T-011-06 / AC-1203 | 一致 |
 
 ### 验证证据
 
@@ -51,6 +51,6 @@
 | T-011-03 | [tests/layout.js](../../tests/layout.js)、[tests/render.cjs](../../tests/render.cjs)、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_attach_by_group_id_and_inherit_inputs` | 五档表单中 children 依次缺失、存在、缺失。Node 读到第二项 width 为 42，两份错误样例均抛错。独立项创建后 parent_id 为空。 |
 | T-011-04 | [tests/layout.js](../../tests/layout.js)、[tests/render.cjs](../../tests/render.cjs)、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_validation_is_atomic_including_expanded_template_size`、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_attach_by_group_id_and_inherit_inputs` | 追加弹窗无 splitTask，child_ids 顺序为第一张、第二张、放大。只读视图没有添加按钮，错误请求前后数据相同。 |
 | T-011-05 | [tests/layout.js](../../tests/layout.js)、[tests/render.cjs](../../tests/render.cjs) | 页码文字和末条顶层编号不变。搜索先返回一条收起的主行，再点开显示全组。Node 另查主、子名称和编号。 |
-| T-011-06 | [tests/render.cjs](../../tests/render.cjs)、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_independent_claim_progress_failure_and_retry` | Node 断言队列含子项、无主任务，行数与当前排队及运行数量一致。模拟执行端取得雪山、河谷，第三次为空。 |
+| T-011-06 | [tests/render.cjs](../../tests/render.cjs)、[tests/test_task_groups.py](../../tests/test_task_groups.py) `test_independent_claim_progress_failure_and_retry` | Node 断言队列含子项、无主任务，行数与当前排队及运行数量一致。测试执行端取得雪山、河谷，第三次为空。 |
 
 浏览器对真实页面处理函数和测试样例进行自动检查，未写入系统剪贴板。表单字段和提交后的业务结果分别由浏览器与 Python 夹具核对，没有从浏览器向业务服务提交表单。当前记录对应补录时可读源码，未还原历史提交或声称比对过当年的测试文件。

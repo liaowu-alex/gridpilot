@@ -15,7 +15,7 @@
 | 外部依赖 | 不调用业务 Agent、模型、GPU 或计费服务，模型温度和重试不适用 | 测试夹具及本地页面 |
 | 访问边界 | 6 个岗位，管理员另含 members.manage、tokens.manage | app/access.py |
 | 会话 | 校验 user、version、password_login，成员变更递增版本 | app/__init__.py |
-| 前端检查 | 每轮空库与演示库分别运行 Node，单次上限 12 秒 | tests/test_render.py、tests/render.cjs |
+| 前端检查 | 每轮空库与本地测试库分别运行 Node，单次上限 12 秒 | tests/test_render.py、tests/render.cjs |
 
 ### 功能里的规则
 
@@ -29,8 +29,8 @@
 | 校验成员身份和版本，servers.read 不展开为写权限。设计师重登可见 1 个节点，删除和签发均为 403。旧会话返回 login，旧密码及停用登录均为 403。 | T-008-02 / AC-502 | 一致 |
 | 分别检查 quality.review、quality.read 和 servers.read。上传依次 403、200，测试员复核为 pass，server 为空。旧会话取件 401、重登后 403。Node 对六角色和单项授权核对导航与搜索。 | T-008-03 / AC-503 | 一致 |
 | 检查空库、令牌及密码长度，密码不记录。默认 live/prod 7310。缺令牌 403、短密码 400、有效注册 200、重复注册 403。退出后 login 为真且无 users，重登身份为 admin。 | T-008-04 / AC-601 | 一致 |
-| 检查目标库凭据和当前账号状态。演示四个账号分别映射管理员、设计师、测试员和运维员，仅管理员可见成员。环境测试确认各库密钥、Cookie 名和账号分离。 | T-008-05 / AC-602 | 一致 |
-| 禁止旧入口选身份，升级核对库属性。旧操作均 403，演示旧链接 302 到根路径，真实库旧地址 404。授权、成员编号及原任务保留，真实库未预置演示账号。 | T-008-06 / AC-603 | 一致 |
+| 检查目标库凭据和当前账号状态。本地测试四个账号分别映射管理员、设计师、测试员和运维员，仅管理员可见成员。环境测试确认各库密钥、Cookie 名和账号分离。 | T-008-05 / AC-602 | 一致 |
+| 禁止旧入口选身份，升级核对库属性。旧操作均 403，本地测试旧链接 302 到根路径，真实库旧地址 404。授权、成员编号及原任务保留，真实库未预置测试账号。 | T-008-06 / AC-603 | 一致 |
 | 测量溢出和控件勾选状态。五档均 PASS，前三档设置和模板底边差 0 px，后两档单列。管理自动选中查看，取消查看后管理清空。 | T-008-07 / AC-701 | 一致 |
 | 程序核对岗位集合和复选框，不查文档视觉偏好。规范含六种角色、授权确认、登录失败反馈及底部对齐规则。角色集合与前端一致，普通岗位无成员及令牌授权复选框。 | T-008-08 / AC-702 | 一致 |
 
@@ -52,8 +52,8 @@
 | T-008-02 | [tests/test_access.py](../../tests/test_access.py) `test_designer_tester_and_custom_access`、[tests/test_access.py](../../tests/test_access.py) `test_member_password_invalidates_sessions_and_is_never_logged`、[tests/test_access.py](../../tests/test_access.py) `test_dependency_closure_reactivation_and_role_reset` | 设计师重登可见 1 个节点，删除和签发均为 403。旧会话返回 login，旧密码及停用登录均为 403。 |
 | T-008-03 | [tests/test_access.py](../../tests/test_access.py) `test_publishing_and_reviewing_are_independent_of_task_access`、[tests/render.cjs](../../tests/render.cjs) | 上传依次 403、200，测试员复核为 pass，server 为空。旧会话取件 401、重登后 403。Node 对六角色和单项授权核对导航与搜索。 |
 | T-008-04 | [tests/test_api.py](../../tests/test_api.py) `test_setup_csrf_and_logout`、[tests/test_environments.py](../../tests/test_environments.py) `test_cli_defaults_overrides_and_invalid_combinations` | 默认 live/prod 7310。缺令牌 403、短密码 400、有效注册 200、重复注册 403。退出后 login 为真且无 users，重登身份为 admin。 |
-| T-008-05 | [tests/test_demo_views.py](../../tests/test_demo_views.py) `test_password_login_for_seeded_identities`、[tests/test_environments.py](../../tests/test_environments.py) `test_distinct_stores_accounts_sessions_and_demo_passwords` | 演示四个账号分别映射管理员、设计师、测试员和运维员，仅管理员可见成员。环境测试确认各库密钥、Cookie 名和账号分离。 |
-| T-008-06 | [tests/test_demo_views.py](../../tests/test_demo_views.py) `test_previews_and_role_selection_are_retired_in_both_modes`、[tests/test_demo_seed.py](../../tests/test_demo_seed.py)、[tests/test_access.py](../../tests/test_access.py) `test_old_database_upgrade_preserves_records_and_ids` | 旧操作均 403，演示旧链接 302 到根路径，真实库旧地址 404。授权、成员编号及原任务保留，真实库未预置演示账号。 |
+| T-008-05 | [tests/test_demo_views.py](../../tests/test_demo_views.py) `test_password_login_for_seeded_identities`、[tests/test_environments.py](../../tests/test_environments.py) `test_distinct_stores_accounts_sessions_and_demo_passwords` | 本地测试四个账号分别映射管理员、设计师、测试员和运维员，仅管理员可见成员。环境测试确认各库密钥、Cookie 名和账号分离。 |
+| T-008-06 | [tests/test_demo_views.py](../../tests/test_demo_views.py) `test_previews_and_role_selection_are_retired_in_both_modes`、[tests/test_demo_seed.py](../../tests/test_demo_seed.py)、[tests/test_access.py](../../tests/test_access.py) `test_old_database_upgrade_preserves_records_and_ids` | 旧操作均 403，本地测试旧链接 302 到根路径，真实库旧地址 404。授权、成员编号及原任务保留，真实库未预置测试账号。 |
 | T-008-07 | [tests/layout.js](../../tests/layout.js)、[tests/test_layout.py](../../tests/test_layout.py) | 五档均 PASS，前三档设置和模板底边差 0 px，后两档单列。管理自动选中查看，取消查看后管理清空。 |
 | T-008-08 | [Design.doc](../../Design.doc)、[tests/render.cjs](../../tests/render.cjs)、[tests/test_render.py](../../tests/test_render.py) | 规范含六种角色、授权确认、登录失败反馈及底部对齐规则。角色集合与前端一致，普通岗位无成员及令牌授权复选框。 |
 

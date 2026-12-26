@@ -15,7 +15,7 @@ class OperationsTest(unittest.TestCase):
         ]
 
     def action(self, op, **body):
-        return ops.apply(self.state, op, body, "Alex", self.now)
+        return ops.apply(self.state, op, body, "ops_admin", self.now)
 
     def rejected(self, op, **body):
         original = deepcopy(self.state)
@@ -83,7 +83,7 @@ class OperationsTest(unittest.TestCase):
         self.action("template.delete", id=p["id"])
         self.assertEqual(task["input"], {"a": [4]})
         self.assertEqual(task["key"], "image")
-        self.assertEqual(task["owner"], "Alex")
+        self.assertEqual(task["owner"], "ops_admin")
 
     def test_input_validation(self):
         bad = (
@@ -243,7 +243,7 @@ class OperationsTest(unittest.TestCase):
 
     def test_event_limit(self):
         for i in range(2003):
-            ops.log(self.state, "Alex", "操作", "s1", str(i), self.now + i)
+            ops.log(self.state, "ops_admin", "操作", "s1", str(i), self.now + i)
         events = self.state["events"]
         self.assertEqual(
             (len(events), events[0]["detail"], events[-1]["detail"]),

@@ -152,7 +152,7 @@ def _serve(con, record, side, info):
                     stream.seek(start)
                     data = stream.read(end - start)
             except OSError:
-                return jsonify(ok=False, error="未找到演示素材"), 404
+                return jsonify(ok=False, error="未找到测试素材"), 404
         else:
             data = con.execute(
                 "SELECT substr(data, ?, ?) FROM media WHERE evaluation=? AND attempt=? AND side=?",

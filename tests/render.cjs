@@ -327,7 +327,7 @@ assert.match(authMarkup(true,false),/id="setup"/);
 assert.match(authMarkup(true,false),/name="confirm"/);
 assert.match(reasonField(true),/required/);
 assert.equal(reasonHeader('分配权限')['X-Change-Reason'],encodeURIComponent('分配权限'));
-const auditSample={at:12345,actor:'Alex',label:'调整权限',id:12,reason:'<img src=x>',status:'success',target:'林溪'};
+const auditSample={at:12345,actor:'ops_admin',label:'调整权限',id:12,reason:'<img src=x>',status:'success',target:'林溪'};
 const changes=auditRows({items:[auditSample],total:21,more:true},0);
 assert.match(changes,/林溪/);
 assert.match(changes,/audit-page/);

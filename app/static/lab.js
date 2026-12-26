@@ -261,7 +261,7 @@ function labHeader(data) {
    )
    .join(ico('arrow', 20))}</div></div>
  ${r.warnings.length ? warning(r.warnings.join('　')) : ''}
- <div class="lab-caption">${data.source !== 'import' ? '本地规则演示，未调用模型。' : '按已导入的执行记录评分。'} 本次目标 ${r.cases.filter((c) => c.group === 'target').length} 项，历史保护 ${r.cases.filter((c) => c.group === 'protect').length} 项。${rerun ? btn('lab-narrow', '只补费用，再测一次', 'refresh', 'link') : ''}${r.reasons.length ? `<details class="lab-details"><summary>查看判定依据</summary>${r.reasons.map((s) => `<p>${esc(s)}</p>`).join('')}</details>` : ''}</div></section>`;
+ <div class="lab-caption">${data.source !== 'import' ? '按本地规则测试，未调用模型。' : '按已导入的执行记录评分。'} 本次目标 ${r.cases.filter((c) => c.group === 'target').length} 项，历史保护 ${r.cases.filter((c) => c.group === 'protect').length} 项。${rerun ? btn('lab-narrow', '只补费用，再测一次', 'refresh', 'link') : ''}${r.reasons.length ? `<details class="lab-details"><summary>查看判定依据</summary>${r.reasons.map((s) => `<p>${esc(s)}</p>`).join('')}</details>` : ''}</div></section>`;
 }
 
 function labView() {
